@@ -13,6 +13,9 @@
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "build:data": "tsx scripts/build-data.ts",
     "openapi": "tsx scripts/audit/generate-openapi.ts",
+    "contract:record": "tsx scripts/audit/contract-probe.ts record",
+    "contract:check": "tsx scripts/audit/contract-probe.ts check",
+    "contract:diff": "tsx scripts/audit/contract-probe.ts diff",
     "test": "vitest run",
     "test:watch": "vitest"
   },

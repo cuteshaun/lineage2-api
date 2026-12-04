@@ -1,6 +1,6 @@
 # Phase 3 — Static Astro explorer
 
-Status: **implemented and validated locally, not deployed.** Commits are on the local `migration/phase-3` branch; nothing was pushed. Production (`explorer.l2api.dev`) still runs the Next.js explorer from the `lineage2-api-explorer` repo. Domains, firewall and Vercel projects were not touched.
+Status: **complete; in production since 2026-12-04 06:28 UTC** (`explorer.l2api.dev`, deployment `eosl3viie`, commit `461d1d4`, PR #3). See [Production deployment](#production-deployment).
 
 Measurements: Apple silicon, Node 22.16. The Vercel build machine is slower; its build time is measured on the first preview.
 
@@ -86,17 +86,25 @@ Two visible differences from production, both intentional:
 1. **The header highlights the current section** (for example "Monsters" in bold). `ChronicleNav` always supported this, but the Next.js layout never passed the section. Reverting is a one-line change.
 2. **The overview page no longer nests a `<p>` inside a `<p>`.** That invalid HTML caused React hydration error #418 on every production page view. The page now renders as production looks.
 
-## Deploying (needs your approval)
+## Production deployment
 
-Recommended path, using the existing `lineage2-api-explorer` Vercel project:
+The existing `lineage2-api-explorer` Vercel project was switched to this repo: Git repository `cuteshaun/lineage2-api`, Root Directory `apps/explorer`, "Include files outside the root directory" on. Build and install commands and the output directory come from `apps/explorer/vercel.json`, which overrides the dashboard's framework preset.
 
-1. Settings → Git: connect `cuteshaun/lineage2-api` instead of the old repo. Settings → Build: Root Directory `apps/explorer` (keep "Include files outside the root directory" on). Commands and output come from `apps/explorer/vercel.json`.
-2. Push `migration/phase-3`. The project builds a preview of the static explorer; I validate it with the bypass secret: redirects, headers, robots, build time, deployment size, and a parity run against production.
-3. Merging the PR deploys production. Rollback: Instant Rollback to the last Next.js deployment, which takes seconds.
+**First deployment (06:16 UTC) built the wrong app.** It was created before the new Root Directory and preset took effect, so it built the repository root with `next build` (the `l2api.dev` landing page and API). For about 12 minutes `explorer.l2api.dev` served that app and explorer URLs returned 404. Vercel applies project settings only to deployments created after they are saved. The deployment (`2egjwaftp`) has since been deleted.
 
-After the switch the explorer's function usage (72% of the account's CPU in the Phase 0 sample) drops to zero. CDN requests remain, but fewer per page view, because the Next.js scripts are gone (cold load, measured locally against production):
+**Second deployment (06:27 UTC) is the static explorer**, live since 06:28:46 UTC. Build on Vercel's 2-vCPU machine: Astro 48 s, build step 1 min 35 s plus 46 s of post-build (about 3 billable minutes); build cache 252 MB.
 
-| Page | Production | Static |
+Verified in production:
+
+- Served files are byte-identical to a local build of the same commit (pages, search index, sitemap), so all checks above apply to production.
+- `/` → 307 `/interlude`; `/npcs/{monster id}` → 308 `/monsters/{id}`; trailing slash and `.html` → 308; `/api/*` → 308 `l2api.dev`; alias and henna-query URLs redirect; unknown paths → static 404.
+- `Cache-Control`: hashed assets `immutable`, icons one day plus stale-while-revalidate; production `robots.txt`.
+- In a browser on the live site: search, pagination, "Show more", the map and redirects work, with no console errors.
+- **No function invocations** for the explorer in the first sample after the switch (06:23–06:39 UTC). The Phase 0 sample had 5,733 ms of CPU in 26 minutes.
+
+CDN requests remain, but fewer per page view, because the Next.js scripts are gone (cold load, measured against the old production):
+
+| Page | Next.js | Static |
 |---|---|---|
 | `monsters/20034` | 15 requests (9 JS) | 4 (0 JS) |
 | `items/57` | 25 (9 JS) | 18 (4 JS) |
@@ -105,10 +113,12 @@ After the switch the explorer's function usage (72% of the account's CPU in the 
 
 Most of what remains is game icons.
 
-The firewall draft "Log junk paths" on the explorer project allows `_next/` but not `_astro/`, `search/` or `data/`. In log mode this is harmless; **before switching it to deny, these paths must be added**, or the site loses its CSS.
+**Rollback:** Instant Rollback to `lineage2-api-explorer-4fwtq50ir`, the last Next.js explorer deployment, which is kept for this purpose.
+
+Decisions recorded at sign-off: chronicle-aware URLs (`/interlude/...`) stay; the unpublished firewall draft "Log junk paths" was discarded and the live firewall configuration is unchanged.
 
 ## Open items
 
-- Deployment size is about 257 MB per deployment. Check Deployment Storage after the first preview; consider a retention policy for previews.
+- Deployment size is about 257 MB per deployment (built output). Consider a retention policy for preview deployments.
 - `@astrojs/check` (type-checking `.astro` frontmatter) is not wired up, to avoid a new dependency; the logic lives in `.ts`/`.tsx`, which `tsc` checks.
-- The old `lineage2-api-explorer` repo and Vercel deployments stay as they are until Phase 6.
+- The old `lineage2-api-explorer` repo stays until Phase 6; it is no longer deployed.

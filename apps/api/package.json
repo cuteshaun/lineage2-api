@@ -8,7 +8,8 @@
     "./routes/*": "./src/routes/*.ts"
   },
   "scripts": {
-    "dev": "tsx src/node.ts"
+    "dev": "tsx src/node.ts",
+    "build": "node scripts/bundle.mjs"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
@@ -16,6 +17,7 @@
     "hono": "4.13.23"
   },
   "devDependencies": {
+    "esbuild": "0.27.7",
     "tsx": "^4.21.0"
   }
 }

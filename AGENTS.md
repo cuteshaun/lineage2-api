@@ -17,13 +17,13 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production. It is now a fully static Astro site in `apps/explorer/`; production still deploys the Next.js version from the separate `lineage2-api-explorer` repo until its Vercel project is switched to this repo.
+- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/` (Vercel project `lineage2-api-explorer`, Root Directory `apps/explorer`; every push to `main` deploys it). It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
 
 Three production-facing surfaces:
 
 1. **API + landing** — this repo (`main`)
 2. **Astro / Starlight docs** — `apps/docs/` in this repo
-3. **Knowledge base / explorer example** — `apps/explorer/` (production still deploys from the separate repo until the Vercel project is switched)
+3. **Knowledge base / explorer example** — `apps/explorer/` (static, no functions)
 
 The API remains the source of truth. The landing, docs, and knowledge base are adoption and distribution surfaces; they consume the public API contract, they do not redefine it.
 
@@ -33,9 +33,9 @@ Public API contract is frozen unless a release-blocking issue is found.
 
 - Desktop design for the public-facing surfaces is mostly done.
 - Mobile design is not finished.
-- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `robots.ts`, `sitemap.ts`); remaining work is polish and the other surfaces.
+- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `robots.txt`, `sitemap.xml`); remaining work is polish and the other surfaces.
 - Documentation covers endpoints, query parameters, and `fetch` examples (`apps/docs`); still wants more real-world recipes.
-- Analytics (Umami) is installed on the landing (`src/app/layout.tsx`).
+- Analytics (Umami) is installed on the landing (`apps/web/src/layouts/Base.astro`).
 
 ---
 
@@ -46,8 +46,9 @@ A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 | Path | What it is |
 |---|---|
 | `packages/core` (`@l2api/core`) | The single source of truth: dataset access, indexes, DTO mapping, Zod schemas and shared query logic. Entry points: `@l2api/core` (server-only, reads the dataset with `node:fs`), `@l2api/core/query` (browser-safe list semantics), `@l2api/core/types` (types only), `@l2api/core/schemas` (Zod). |
-| `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `pnpm dev:api` serves it locally. |
-| repo root (`src/app`) | The Next.js app deployed today at the API + landing URL: the landing page (`src/app/page.tsx`, `src/app/about/page.tsx`) and `src/app/api/**` route files that re-export the `@l2api/api` handlers. Replaced by Hono + Astro at the Hono cutover. |
+| `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `src/vercel.ts` is the Vercel function entry, bundled by `scripts/bundle.mjs`. `pnpm dev:api` serves it locally. |
+| `apps/web` (`@l2api/web`) | The l2api.dev landing (`/`, `/about`, 404, `robots.txt`, `sitemap.xml`): static Astro pages, no client JavaScript besides analytics. Its images are converted to WebP losslessly at build time and verified pixel-identical (`scripts/check-images.mjs`); keep them lossless. |
+| repo root | `vercel.json` and `scripts/build-site.mjs` build the l2api.dev deployment (Build Output API): the landing and the shared game icons (`public/icons`) as static files, the API as one Vercel function with the dataset. `pnpm build:site` builds it locally. |
 | `apps/docs` | The Astro / Starlight docs site. |
 | `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. `vercel.json` is generated (`pnpm --filter @l2api/explorer gen:vercel`). |
 | `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
@@ -64,7 +65,7 @@ Do not add user-facing wiki content, comments, ratings, screenshots, accounts or
 
 ### Knowledge base / explorer
 
-A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it.
+A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it. URLs are chronicle-aware (`/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
 
 The knowledge base / explorer exists to:
 
@@ -296,24 +297,11 @@ Do not create overly specific endpoints for one UI block unless the relation is 
 
 ## Library Documentation Sources
 
-Next.js 16 has breaking changes from earlier versions. APIs, conventions, and file structure differ from model training data. Do not write code from memory for Next.js, Vercel, Zod, or Vitest features.
-
-### Primary source: local docs in node_modules
-
-For Next.js, always check the bundled docs first. They match the exact installed version.
-
-- Start with: `find node_modules/next/dist/docs/ -name "*.mdx" | head -30`
-- Routing and route handlers: `node_modules/next/dist/docs/02-app/01-getting-started/`
-- Caching, revalidation, PPR: `node_modules/next/dist/docs/02-app/02-guides/`
-- Config and middleware: `grep -r "topic" node_modules/next/dist/docs/`
-
-### Fallback: Context7
-
-Use Context7 when local docs don't cover the topic, or for libraries not bundled with Next.js.
+Astro 6, Hono 4, Vercel (routing, Build Output API), Zod and Vitest change quickly, and their current APIs differ from model training data. Do not write code from memory for their features: resolve the current docs first (Context7, or the official docs).
 
 Resolve docs before:
 
-- writing `next.config.ts`, middleware, or Vercel routing config
+- writing Astro config, `vercel.json`, Build Output API config (`scripts/build-site.mjs`) or other Vercel routing
 - integrating Zod with OpenAPI generators or other ecosystem libs
 - working with Vercel deployment APIs
 - you notice code referencing patterns that may be outdated
@@ -321,7 +309,7 @@ Resolve docs before:
 Skip Context7 for:
 
 - DTO shaping, XML parsing, drop logic, snapshot test fixtures
-- standard TypeScript, Node `fs`/`path`, base React patterns
+- standard TypeScript, Node `fs`/`path`, base React and Astro component patterns
 - refactors that don't change library API surface
 
 If unsure: skim the existing code in the repo first. If the project already uses a pattern, follow it instead of re-resolving docs.
@@ -471,9 +459,9 @@ Focus: split the current implementation into cleaner dedicated projects only aft
 
 Future technical direction:
 
-- API: likely Hono or another lightweight API-first runtime.
-- Landing: likely Astro.
-- Knowledge base / example client: Next.js.
+- API: Hono (`apps/api`), one Vercel function.
+- Landing: static Astro (`apps/web`).
+- Knowledge base / example client: static Astro (`apps/explorer`).
 - Keep generated data, DTO contract discipline, snapshot tests, cache behavior, and OpenAPI generation as first-class migration concerns.
 - Migration should be incremental and reversible.
 - Do not start this rewrite just because it is cleaner architecturally; do it when the current shape becomes a real maintenance or deployment problem.

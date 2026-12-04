@@ -1,6 +1,6 @@
 # Phase 1 — Architecture validation and proof of concept
 
-Status: **validated locally; validation on real Vercel is blocked** (no access). The PoC code is on the local `poc/phase-1` branch (commit `ed48720`, based on `migration/phase-0`). The branch is not meant to be merged; nothing was pushed.
+Status: **validated locally; not yet validated on real Vercel.** The PoC code is on the `poc/phase-1` branch, which is pushed to GitHub; its first preview built the Next.js app, not the PoC. The branch is not meant to be merged.
 
 All measurements were taken on Apple silicon (Node 22.16). The Vercel Hobby build machine (2 vCPU, 8 GB) is slower, and its build times were not measured in this phase.
 
@@ -15,7 +15,7 @@ All measurements were taken on Apple silicon (Node 22.16). The Vercel Hobby buil
 | `poc/deploy` | Assembles the single deployment (option D), plus a local emulator driven by the route table that `vercel build` compiles |
 | `poc/scripts` | `dist` analysis, search parity against the API, id coverage, redirect-rule compression |
 
-The explorer code was copied into `poc/explorer/legacy` from commit `2dd8869`. Two edits: `ItemSourceTable` and `NpcsTable` link monsters to their canonical URL. `next/link`, `next/navigation`, `next/image` and the API client are swapped at resolve time. This is a PoC shortcut; Phase 3 ports the pages properly.
+The explorer code was copied into `poc/explorer/legacy` from the Phase 0 explorer commit (`416342e`). Two edits: `ItemSourceTable` and `NpcsTable` link monsters to their canonical URL. `next/link`, `next/navigation`, `next/image` and the API client are swapped at resolve time. This is a PoC shortcut; Phase 3 ports the pages properly.
 
 ## 1. Static generation benchmark
 

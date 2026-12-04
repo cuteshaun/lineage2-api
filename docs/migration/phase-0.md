@@ -13,11 +13,55 @@ Status: **implemented locally, not deployed.** Commits are on local `migration/p
 | ESLint | 0 errors, 9 warnings | 0 errors, 14 warnings |
 | `next build` (local) | 19.0 s, 725 MB peak RSS | 19.8 s, 802 MB peak RSS (measured on the Phase 0 build) |
 
-Production headers are consistent with these commits: the explorer serves `x-nextjs-prerender` on its ISR routes, which matches `b41cf33`. I have no Vercel access; the data needed is listed under "Blockers".
+Production headers are consistent with these commits: the explorer serves `x-nextjs-prerender` on its ISR routes, which matches `b41cf33`.
+
+## Production usage baseline (2026-12-04)
+
+Source: Vercel CLI, read-only (`vercel billing usage`, `vercel metrics`). Hobby limits are account-wide, so they cover all five projects: `lineage2-api`, `lineage2-api-explorer`, `lineage2-api-docs`, `tsapko-me` and `zhovtyi`.
+
+**Rolling 30 days (Nov 4 → Dec 4), whole account:**
+
+| Metric | Used | Normal Hobby allowance | Share of normal allowance |
+|---|---|---|---|
+| Active CPU | 2.25 h | 4 h | 56% |
+| CDN Requests | 576,606 | 1,000,000 | 58% |
+| Function Invocations | 220,355 | 1,000,000 | 22% |
+| Fast Origin Transfer | 1.31 GB | 10 GB | 13% |
+| Fast Data Transfer | 2.27 GB | 100 GB | 2.3% |
+| Provisioned Memory | 7.7 GB-h | 360 GB-h | 2.1% |
+
+The account currently has a **temporary 3× limit increase** (12 CPU-h, 3M CDN requests and so on) that **expires on 2027-01-02**.
+
+**Daily series.** Hobby blocks `--breakdown`, so this was rebuilt with one query per day:
+
+- Nov 2–18: 0.07–0.28 CPU-h per day (average 0.138), 6.7k–88k CDN requests (average about 34k), 3.6k–34k invocations.
+- Nov 19 – Dec 2: zero on every metric for 14 days. The account was blocked.
+- Dec 3: traffic resumed.
+
+At the Nov 2–18 pace, 30 days come to about 4.1 CPU-h and about 1.0M CDN requests — both above the normal Hobby allowances. CDN requests are a limiting factor too, not only CPU.
+
+**Live function sample** (`scripts/audit/vercel-usage-sample.mjs`, 26 minutes, 2026-12-04 01:55–02:21 UTC). On Hobby, function metrics only reach back 30 minutes, and request metrics are not available at all without Observability Plus.
+
+| Project | CPU | Invocations | Notes |
+|---|---|---|---|
+| `lineage2-api-explorer` | 5,733 ms (72%) | 243 | 140 invocations (58%) have user agent `node`: the explorer calling its own `/api` copy |
+| `lineage2-api` | 1,650 ms (21%) | 10 | 2 cold starts = 1,410 ms, about 0.7 s each |
+| `zhovtyi` | 620 ms (8%) | 1 | one cold server render (`/_render`) |
+
+Per explorer page generation: an NPC page costs about 144 ms of CPU (1 render + 4 loop-back API calls) and an item page about 86 ms (1 + 3). The four list pages ran on every request (about 10 ms each). Each instance initialization (`prewarmed`) cost about 530 ms.
+
+What this means:
+
+1. After 2027-01-02 the account returns to 4 CPU-h and 1M CDN requests. At the current pace it would be blocked again within a month, so Phase 0 should ship now, and the static explorer (Phase 3) should ideally be live before the increase expires.
+2. The explorer is the main CPU consumer, and the loop-back pattern is confirmed in production.
+3. API CPU is dominated by cold starts, which supports Hono plus lazy data loading (Phase 4).
+4. A real third-party client (`L2TOP.BEST CraftSpoil/1.21.3`) calls the API, so contract stability matters.
+
+To measure Phase 0: rerun the sampler a few times after the deploy, and compare daily totals with `vercel billing usage --since <day> --until <day>`.
 
 ## Changes
 
-### API (`LineageAPI`, commit `949e8f8`)
+### API (`LineageAPI`, commit `4e77a2b`)
 
 | File | Change |
 |---|---|
@@ -29,7 +73,7 @@ Production headers are consistent with these commits: the explorer serves `x-nex
 | `next.config.ts` | `/icons/*` → `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` |
 | `package.json` | three `contract:*` scripts |
 
-### Explorer (`lineage2-api-explorer`, commit `2dd8869`)
+### Explorer (`lineage2-api-explorer`, commit `416342e`)
 
 | File | Change |
 |---|---|
@@ -101,20 +145,17 @@ Vercel's Hobby documentation allows 3 custom rules per project, one of which can
 | Static asset caching improved without `immutable` on mutable URLs | ✅ |
 | Existing tests pass | ✅ |
 | Firewall recommendations prepared | ✅ (not applied — needs your decision) |
-| Vercel metrics baseline | ❌ no access (see below) |
+| Vercel metrics baseline | ✅ account totals, daily series and a live per-project sample (see "Production usage baseline") |
 | Changes live in production | ⏸ waiting for your approval to push and deploy |
 
-## Blockers: what I need from you
+## What is still missing
 
-I have no access to the Vercel dashboard or CLI (the CLI is not installed or logged in). For the baseline I need:
+The Vercel CLI is now logged in, and the baseline above comes from it. Gaps that remain:
 
-1. **Usage** for the current and previous period, per project: Fluid Active CPU, Function Invocations, Provisioned Memory, CDN (Edge) Requests, Fast Data Transfer, Fast Origin Transfer, ISR Reads/Writes. A screenshot or CSV export is fine.
-2. **Observability → Functions** per project for 7 and 30 days: top routes by Active CPU and by invocations.
-3. **Observability → CDN Requests:** HIT / MISS / STALE / PRERENDER split for `/api/*` and for explorer pages.
-4. **Firewall → Overview:** bot share, top user agents, rate-limit hits.
-5. **Project settings** for each project: Production Branch, Root Directory, Framework, Fluid compute (on/off), function region, Node version, Deployment Protection, environment variable **names**; whether `EXPLORER_API_BASE_URL` is set, and to which host.
-6. Production deployments per month; whether the account was paused, and when the 30-day window resets.
-7. Search Console, if set up: indexed pages for `l2api.dev`, `docs.` and `explorer.`.
+1. **Per-project usage over 30 days.** On Hobby, `vercel billing usage --group-by` is blocked, and `vercel metrics` keeps function data for 30 minutes only (request metrics need Observability Plus). The live sample is the per-project view we have; repeat it to firm it up.
+2. **CDN request breakdown** (cache status, bots, prefetches per project): not available on Hobby without Observability Plus.
+3. **Firewall → Overview** in the dashboard: bot share and rate-limit hits.
+4. **Search Console**, if set up: indexed pages for `l2api.dev`, `docs.` and `explorer.`.
 
 ## Rolling out Phase 0 (after your approval)
 

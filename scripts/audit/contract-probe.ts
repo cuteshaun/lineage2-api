@@ -17,6 +17,10 @@
  * Requests are sequential with a delay (default 250 ms, i.e. 4 req/s) so a
  * run against production stays well under the WAF rate limit
  * (60 requests / 10 s per IP, docs/deployment.md).
+ *
+ * Protected preview deployments: set VERCEL_AUTOMATION_BYPASS_SECRET (the
+ * project's "Protection Bypass for Automation" secret) and it is sent as the
+ * `x-vercel-protection-bypass` header. Never commit the secret.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -89,9 +93,14 @@ function summarizeBody(method: string, contentType: string, buf: Buffer): BodySu
 
 async function runCase(base: string, c: ContractCase): Promise<CaseResult> {
   const method = c.method ?? "GET";
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
   const res = await fetch(new URL(c.path, base), {
     method,
-    headers: { "User-Agent": "l2api-contract-probe", ...c.headers },
+    headers: {
+      "User-Agent": "l2api-contract-probe",
+      ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}),
+      ...c.headers,
+    },
     redirect: "manual",
     signal: AbortSignal.timeout(30_000),
   });

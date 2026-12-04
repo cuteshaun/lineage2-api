@@ -251,3 +251,135 @@ export function queryNpcs<T extends NpcQueryRow>(
     total: sorted.length,
   };
 }
+
+// --- Query-string parsing ----------------------------------------------------
+//
+// The list endpoints' parameter validation, in the order the API applies it.
+// The API turns an error into a JSON 400 (apps/api/src/responses.ts); the
+// static explorer shows the same message for a hand-edited URL.
+
+/** A parsed parameter, or the API's 400 message for it. */
+export type ParamResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export interface Pagination {
+  limit: number;
+  offset: number;
+}
+
+export const DEFAULT_LIST_LIMIT = 50;
+export const MAX_LIST_LIMIT = 200;
+
+const ITEM_LIST_TYPES = ["weapon", "armor", "etcitem"];
+const ITEM_SORT_FIELDS: readonly ItemSortField[] = ["id", "name", "grade"];
+const NPC_SORT_FIELDS: readonly NpcSortField[] = ["id", "name", "level"];
+
+/** An optional integer: `null` when absent or empty. */
+export function parseIntegerParam(search: URLSearchParams, name: string): ParamResult<number | null> {
+  const raw = search.get(name);
+  if (raw === null || raw === "") return { ok: true, value: null };
+  const num = Number(raw);
+  if (!Number.isInteger(num)) return { ok: false, error: `Invalid ${name}: must be an integer` };
+  return { ok: true, value: num };
+}
+
+/** `limit` defaults to 50 and is clamped to [1, 200]; `offset` defaults to 0 and must be >= 0. */
+export function parsePaginationParams(search: URLSearchParams): ParamResult<Pagination> {
+  const rawLimit = parseIntegerParam(search, "limit");
+  if (!rawLimit.ok) return rawLimit;
+  const rawOffset = parseIntegerParam(search, "offset");
+  if (!rawOffset.ok) return rawOffset;
+
+  const limit = rawLimit.value ?? DEFAULT_LIST_LIMIT;
+  if (limit < 1) return { ok: false, error: "Invalid limit: must be >= 1" };
+  const offset = rawOffset.value ?? 0;
+  if (offset < 0) return { ok: false, error: "Invalid offset: must be >= 0" };
+  return { ok: true, value: { limit: Math.min(limit, MAX_LIST_LIMIT), offset } };
+}
+
+/** A case-insensitive enum, validated against a `lowercase → canonical` map. */
+export function parseEnumParam(
+  search: URLSearchParams,
+  name: string,
+  allowedMap: Map<string, string>
+): ParamResult<string | null> {
+  const raw = search.get(name);
+  if (raw === null || raw === "") return { ok: true, value: null };
+  const canonical = allowedMap.get(raw.toLowerCase());
+  if (!canonical) {
+    const allowed = [...allowedMap.values()].sort().join(", ");
+    return { ok: false, error: `Invalid ${name}: "${raw}". Allowed: ${allowed}` };
+  }
+  return { ok: true, value: canonical };
+}
+
+/** `sort=<field>` or `sort=-<field>` against an allow-list. */
+export function parseSortParam<F extends string>(
+  search: URLSearchParams,
+  allowedFields: readonly F[]
+): ParamResult<SortSpec<F> | null> {
+  const raw = search.get("sort");
+  if (raw === null || raw === "") return { ok: true, value: null };
+
+  const direction: SortDirection = raw.startsWith("-") ? "desc" : "asc";
+  const field = direction === "desc" ? raw.slice(1) : raw;
+  if (!(allowedFields as readonly string[]).includes(field)) {
+    const allowed = allowedFields.flatMap((f) => [f, `-${f}`]).sort().join(", ");
+    return { ok: false, error: `Invalid sort: "${raw}". Allowed: ${allowed}` };
+  }
+  return { ok: true, value: { field: field as F, direction } };
+}
+
+/** `/items`: pagination, then `type`, `grade` and `sort`. */
+export function parseItemListParams(search: URLSearchParams): ParamResult<ItemListOptions> {
+  const pagination = parsePaginationParams(search);
+  if (!pagination.ok) return pagination;
+
+  const type = search.get("type");
+  if (type !== null && !ITEM_LIST_TYPES.includes(type.toLowerCase())) {
+    return { ok: false, error: `Invalid type: ${type}. Allowed: ${ITEM_LIST_TYPES.join(", ")}` };
+  }
+  const grade = search.get("grade");
+  if (grade !== null && !(ITEM_GRADE_ORDER as readonly string[]).includes(grade.toLowerCase())) {
+    return { ok: false, error: `Invalid grade: ${grade}. Allowed: ${ITEM_GRADE_ORDER.join(", ")}` };
+  }
+  const sort = parseSortParam(search, ITEM_SORT_FIELDS);
+  if (!sort.ok) return sort;
+
+  return { ok: true, value: { ...pagination.value, q: search.get("q"), type, grade, sort: sort.value } };
+}
+
+/**
+ * `/npcs`, `/monsters` and the raw lists: pagination, level range, `npcType`
+ * (against `npcTypeMap`) and `sort`.
+ */
+export function parseNpcListParams(
+  search: URLSearchParams,
+  npcTypeMap: Map<string, string>
+): ParamResult<NpcListOptions> {
+  const pagination = parsePaginationParams(search);
+  if (!pagination.ok) return pagination;
+
+  const levelMin = parseIntegerParam(search, "levelMin");
+  if (!levelMin.ok) return levelMin;
+  const levelMax = parseIntegerParam(search, "levelMax");
+  if (!levelMax.ok) return levelMax;
+  if (levelMin.value !== null && levelMax.value !== null && levelMin.value > levelMax.value) {
+    return { ok: false, error: "Invalid range: levelMin > levelMax" };
+  }
+  const npcType = parseEnumParam(search, "npcType", npcTypeMap);
+  if (!npcType.ok) return npcType;
+  const sort = parseSortParam(search, NPC_SORT_FIELDS);
+  if (!sort.ok) return sort;
+
+  return {
+    ok: true,
+    value: {
+      ...pagination.value,
+      q: search.get("q"),
+      levelMin: levelMin.value,
+      levelMax: levelMax.value,
+      npcType: npcType.value,
+      sort: sort.value,
+    },
+  };
+}

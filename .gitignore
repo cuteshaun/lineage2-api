@@ -13,9 +13,8 @@ node_modules/
 # testing
 /coverage
 
-# next.js
+# leftovers of the removed Next.js app
 /.next/
-/out/
 
 # production
 /build
@@ -33,7 +32,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
+# vercel (also the Build Output API tree written by scripts/build-site.mjs)
 .vercel
 
 # Generated dataset is committed intentionally (see README → "Generated
@@ -44,7 +43,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 /data/datapack/*/*.decoded.bin
 /data/datapack/*/*.decoded.txt

@@ -4,7 +4,8 @@
 # committed to the repo as the source-of-truth artefact the API
 # serves. CI therefore runs the full check matrix on every PR:
 # lint, typecheck (runtime + build-time parsers), unit tests +
-# snapshots, OpenAPI drift gate, and the Next.js build.
+# snapshots, OpenAPI drift gate, and the l2api.dev site build (static
+# landing + the API as one Vercel function, smoke-tested after assembly).
 #
 # The Starlight docs site (`apps/docs/`) is validated in its own job
 # with a production `astro build`, so broken MDX, links, or Starlight
@@ -69,8 +70,13 @@ jobs:
           pnpm openapi
           git diff --exit-code docs/openapi.json
 
-      - name: Next.js build
-        run: pnpm build
+      - name: Typecheck (landing)
+        run: pnpm --filter @l2api/web typecheck
+
+      - name: Site build (landing + API function)
+        # Builds apps/web and the API bundle, assembles the Build Output API
+        # tree and smoke-tests the function from its own directory.
+        run: pnpm build:site
 
   docs:
     name: Docs site build

@@ -1,0 +1,81 @@
+---
+/**
+ * Document shell for the landing pages: the same head tags the Next.js
+ * landing produced, page by page. Nothing here runs in the browser except
+ * the Umami analytics script.
+ */
+import "../styles/global.css";
+import jerseyLatin from "../assets/fonts/jersey-25-latin.woff2?url";
+import departureMono from "../assets/fonts/DepartureMono-Regular.woff2?url";
+import quattro from "../assets/fonts/ia-writer-quattro-latin-400-normal.woff2?url";
+import { landingImages } from "../lib/images";
+import { SITE_DESCRIPTION, SITE_TITLE } from "../lib/site";
+
+const img = await landingImages();
+
+interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+  og: { title: string; description: string; url: string; siteName?: boolean };
+  /** Fonts the page uses above the fold. */
+  fonts?: Array<"jersey" | "departure" | "quattro">;
+  /** Preload the header image (pages with the site header). */
+  headerImage?: boolean;
+  noindex?: boolean;
+}
+
+const { title, description, canonical, og, fonts = [], headerImage = false, noindex = false } = Astro.props;
+const FONT_URLS = { jersey: jerseyLatin, departure: departureMono, quattro };
+const IMAGE = "https://l2api.dev/landing-icons/og-image.jpg";
+const KEYWORDS = [
+  "Lineage 2 Interlude API",
+  "Lineage 2 API",
+  "Lineage 2 Interlude data",
+  "Lineage 2 items API",
+  "Lineage 2 NPC API",
+  "Lineage 2 drops API",
+  "Lineage 2 quests API",
+  "Lineage 2 JSON data",
+  "Lineage 2 datapack parser",
+  "Interlude API docs",
+].join(",");
+---
+
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {fonts.map((f) => <link rel="preload" href={FONT_URLS[f]} as="font" crossorigin="" type="font/woff2" />)}
+    {headerImage && <link rel="preload" as="image" href={img.stormbringer} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={KEYWORDS} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={og.title} />
+    <meta property="og:description" content={og.description} />
+    <meta property="og:url" content={og.url} />
+    {og.siteName && <meta property="og:site_name" content="Lineage 2 API" />}
+    {og.siteName && <meta property="og:locale" content="en_US" />}
+    <meta property="og:image" content={IMAGE} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lineage 2 Interlude API" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={SITE_TITLE} />
+    <meta name="twitter:description" content={SITE_DESCRIPTION} />
+    <meta name="twitter:image" content={IMAGE} />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-icon.png" type="image/png" sizes="180x180" />
+    <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id="fcbbfa3e-b709-4804-bf2c-f9fecdcccab9"></script>
+  </head>
+  <body class="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <slot />
+  </body>
+</html>

@@ -17,13 +17,13 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production. It is now a fully static Astro site in `apps/explorer/`; production still deploys the Next.js version from the separate `lineage2-api-explorer` repo until its Vercel project is switched to this repo.
+- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/` (Vercel project `lineage2-api-explorer`, Root Directory `apps/explorer`; every push to `main` deploys it). It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
 
 Three production-facing surfaces:
 
 1. **API + landing** — this repo (`main`)
 2. **Astro / Starlight docs** — `apps/docs/` in this repo
-3. **Knowledge base / explorer example** — `apps/explorer/` (production still deploys from the separate repo until the Vercel project is switched)
+3. **Knowledge base / explorer example** — `apps/explorer/` (static, no functions)
 
 The API remains the source of truth. The landing, docs, and knowledge base are adoption and distribution surfaces; they consume the public API contract, they do not redefine it.
 
@@ -64,7 +64,7 @@ Do not add user-facing wiki content, comments, ratings, screenshots, accounts or
 
 ### Knowledge base / explorer
 
-A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it.
+A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it. URLs are chronicle-aware (`/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
 
 The knowledge base / explorer exists to:
 

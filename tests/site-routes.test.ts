@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { siteRoutes } from "../scripts/build-site.mjs";
+import { cleanUrlOverrides, siteRoutes } from "../scripts/build-site.mjs";
 
 // The l2api.dev routing table (Build Output API, scripts/build-site.mjs).
 // A small matcher replays it the way the platform does: header and
-// redirect routes, the filesystem, the /api rewrite, then the error phase.
+// redirect routes, the filesystem, then the routes that handle a miss.
 
 type Route = { src?: string; dest?: string; status?: number; headers?: Record<string, string>; continue?: boolean; handle?: string };
 
-const FILES = new Set(["/index", "/about", "/404", "/robots.txt", "/icons/x.png", "/_astro/a.css"]);
+// Served paths: clean URLs from the overrides, other files by name.
+const FILES = new Set(["/index", "/about", "/404.html", "/robots.txt", "/icons/x.png", "/_astro/a.css"]);
 
 type Resolved = { kind: string; headers?: Record<string, string>; [key: string]: unknown };
 
@@ -33,6 +34,7 @@ function resolve(routes: Route[], path: string): Resolved {
       continue;
     }
     if (r.status && r.headers?.Location) return { kind: "redirect", status: r.status, location: sub(r.headers.Location) };
+    if (r.dest && r.status) return { kind: "static", file: sub(r.dest), status: r.status, headers };
     if (r.dest) return { kind: "function", dest: sub(r.dest), headers };
     if (r.status === 404) return { kind: "notfound" };
   }
@@ -57,8 +59,19 @@ describe("site routes", () => {
     expect(resolve(prod, "/api/interlude/items/57/")).toEqual({ kind: "redirect", status: 308, location: "/api/interlude/items/57" });
   });
 
-  it("answers unknown pages with the 404 page", () => {
-    expect(resolve(prod, "/nope")).toMatchObject({ kind: "static", file: "/404", status: 404 });
+  it("answers unknown pages with the 404 page, served by its file name", () => {
+    for (const path of ["/nope", "/404", "/icons/missing.png", "/about/x"]) {
+      expect(resolve(prod, path)).toMatchObject({ kind: "static", file: "/404.html", status: 404 });
+    }
+    expect(resolve(prod, "/404.html")).toEqual({ kind: "redirect", status: 308, location: "/404" });
+    expect(resolve(prod, "/api/nope")).toMatchObject({ kind: "function", dest: "/api?__l2path=nope" });
+  });
+
+  it("gives every page but the 404 page a clean URL", () => {
+    expect(cleanUrlOverrides(["index.html", "about.html", "404.html"])).toEqual({
+      "index.html": { path: "index" },
+      "about.html": { path: "about" },
+    });
   });
 
   it("caches hashed assets for a year and icons for a day", () => {

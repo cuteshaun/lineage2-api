@@ -41,9 +41,25 @@ export function siteRoutes({ production }) {
     rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
   });
   if (error) throw new Error(`routing: ${error.message}`);
-  // The error phase, as `vercel build` emits it: unknown API paths are the
-  // function's business (JSON 404); everything else gets the 404 page.
-  return [...routes, { src: "^/api(/.*)?$", status: 404 }, { handle: "error" }, { status: 404, src: "^(?!/api).*$", dest: "/404" }];
+  // After a filesystem miss: unknown API paths are the function's business
+  // (JSON 404); every other path gets the 404 page with a 404 status, served
+  // by its file name (Astro's Vercel adapter routes its 404 page the same way).
+  return [...routes, { src: "^/api(/.*)?$", status: 404 }, { src: "^/.*$", dest: "/404.html", status: 404 }];
+}
+
+/**
+ * cleanUrls: every page.html is served at /page. 404.html keeps its name:
+ * the 404 route serves it as a file, and Vercel's own not-found fallback
+ * looks for /404.html too (renamed to /404, unknown paths got Vercel's
+ * plain-text NOT_FOUND).
+ */
+export function cleanUrlOverrides(htmlFiles) {
+  const overrides = {};
+  for (const rel of htmlFiles) {
+    if (rel === "404.html") continue;
+    overrides[rel] = { path: rel.slice(0, -".html".length) };
+  }
+  return overrides;
 }
 
 /** The function's own checks, run with its directory as the working directory. */
@@ -107,13 +123,11 @@ function main() {
     `${JSON.stringify({ runtime: "nodejs24.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 10 }, null, 2)}\n`
   );
 
-  // cleanUrls: every page.html is served at /page.
-  const overrides = {};
-  for (const f of fs.readdirSync(staticDir, { recursive: true })) {
-    if (!f.endsWith(".html")) continue;
-    const rel = f.split(path.sep).join("/");
-    overrides[rel] = { path: rel.slice(0, -".html".length) };
-  }
+  const htmlFiles = fs
+    .readdirSync(staticDir, { recursive: true })
+    .filter((f) => f.endsWith(".html"))
+    .map((f) => f.split(path.sep).join("/"));
+  const overrides = cleanUrlOverrides(htmlFiles);
   const routes = siteRoutes({ production: process.env.VERCEL_ENV === "production" });
   fs.writeFileSync(path.join(out, "config.json"), `${JSON.stringify({ version: 3, routes, overrides }, null, 2)}\n`);
 

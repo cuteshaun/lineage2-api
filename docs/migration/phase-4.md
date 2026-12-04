@@ -1,6 +1,6 @@
 # Phase 4 — Hono API and static Astro landing
 
-Status: **implemented and validated locally, not deployed.** Commits are on the local `migration/phase-4` branch; nothing was pushed. `l2api.dev` still runs the Next.js app. Domains and firewall were not touched.
+Status: **in production since 2026-12-04** (deployment `ojv0xze8j`), after a misconfigured first deployment; see [Production deployment](#production-deployment). Domains and firewall were not touched.
 
 Measurements: Apple silicon, Node 22.16.
 
@@ -74,14 +74,17 @@ Expected against today's production (`tests/contract/production.json`), to be co
 | Contract check (local, emulated routing) | every API case matches the Hono origin |
 | Design parity with production | same page heights at 5 widths; 404 pixel-identical; `/` and `/about` differ only by image resampling |
 
-## Deploying (needs your approval)
+## Production deployment
 
-The existing `lineage2-api` project needs no dashboard change: `vercel.json` in the commit sets the framework and commands.
+Merged as PR #4 (`7b0e833`).
 
-1. Push `migration/phase-4`. The preview builds the new deployment; I check it with the bypass secret: the contract check against `production.json`, pages, headers, `robots.txt`, `noindex`, function logs and cold starts.
-2. Merging the PR switches `l2api.dev`. Rollback: Instant Rollback to the last Next.js deployment.
+**The first production deployment (`aez3hvu7v`) built the explorer.** The `lineage2-api` project's Root Directory was set to `apps/explorer`, so Vercel built the explorer with its own `vercel.json`. From about 08:58 to 09:36 UTC (deployment times), l2api.dev served the explorer: `/` redirected to `/interlude`, `/about` was a 404, and every `/api/*` URL redirected to itself, so the API was down. Changing the setting alone did not help: promoting a deployment reuses its build, and project settings apply only to deployments created after they are saved.
+
+**Fix:** Root Directory set to the repository root (framework preset "Other"; the root `vercel.json` overrides it anyway), then a new production build: `ojv0xze8j`, built in 17 s from `e98c78d`, whose tree is identical to the merge commit. `lineage2-opjj7dca4` (the last Next.js deployment) stays available for rollback.
+
+Verified in production: landing, about, API and assets; production `robots.txt`; no `noindex`. The contract check against `production.json` showed only the expected differences (JSON 404 for unknown API paths, the icon cache header) plus one regression: unknown paths got Vercel's plain-text `NOT_FOUND` instead of the 404 page. Fixed in Phase 5's first commit; see [Phase 5](./phase-5.md#the-phase-4-404-regression).
 
 ## Open items
 
 - The stats row stays hard-coded: "Drops & Spoil 40,878" is not a count the dataset reproduces, so it is not computed at build time.
-- Single-domain consolidation (docs and explorer under `l2api.dev`) is Phase 5.
+- Single-domain consolidation (docs and explorer under `l2api.dev`): [Phase 5](./phase-5.md).

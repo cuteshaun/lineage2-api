@@ -5,8 +5,8 @@ A public, read-only HTTP API for **Lineage 2 Interlude** game data — items, NP
 ## Links
 
 * Website: https://l2api.dev
-* API docs: https://docs.l2api.dev
-* What you can build (l2 wiki example): https://explorer.l2api.dev
+* API docs: https://l2api.dev/docs
+* What you can build (l2 wiki example): https://l2api.dev/explorer/interlude
 * OpenAPI: https://l2api.dev/api/openapi.json
 
 ## Quick example
@@ -30,19 +30,19 @@ Run or build the landing page (static Astro, no client JavaScript):
 
 ```bash
 pnpm dev:web        # http://localhost:4321
-pnpm build:site     # landing + API function, assembled in .vercel/output
+pnpm build:site     # landing, docs, explorer and the API function, assembled and checked in .vercel/output
 ```
 
 Run the docs site:
 
 ```bash
-pnpm run dev:docs
+pnpm dev:docs       # http://localhost:4321/docs
 ```
 
 Run or build the explorer (a static Astro site; every page is built from the API app in-process):
 
 ```bash
-pnpm dev:explorer     # http://localhost:4321/interlude
+pnpm dev:explorer     # http://localhost:4321/explorer/interlude
 pnpm build:explorer   # apps/explorer/dist, then link and metadata checks
 ```
 

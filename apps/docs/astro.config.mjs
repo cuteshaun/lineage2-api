@@ -3,12 +3,20 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-  site: 'https://docs.l2api.dev',
+  // Mounted at l2api.dev/docs by the l2api.dev build (scripts/build-site.mjs).
+  // Keep the default `build.format` ("directory"): with "file", Starlight
+  // writes every link with an .html extension.
+  site: 'https://l2api.dev',
+  base: '/docs',
+  trailingSlash: 'never',
   integrations: [
     starlight({
       title: 'Lineage 2 API',
       description:
         'A read-only HTTP API for Lineage 2 Interlude game data — items, NPCs, monsters, drops, quests, classes, armor sets, and more.',
+      // The l2api.dev favicon (served by the landing). A root-relative path
+      // would get the /docs base.
+      favicon: 'https://l2api.dev/favicon.ico',
       social: [
         {
           icon: 'github',

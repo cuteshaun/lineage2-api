@@ -64,13 +64,13 @@ export function ChronicleNav({
         )}
         <nav className="ml-auto flex gap-4 text-sm">
           <a
-            href="https://l2api.dev/"
+            href="/"
             className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             API Home
           </a>
           <a
-            href="https://docs.l2api.dev/"
+            href="/docs"
             className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             Docs

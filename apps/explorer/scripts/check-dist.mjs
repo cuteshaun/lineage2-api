@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 /**
- * Checks the built static explorer (dist/) before it can be deployed:
- *   - every internal link and asset reference resolves to a built file;
+ * Checks the built static explorer (dist/, served at l2api.dev/explorer)
+ * before it can be deployed:
+ *   - every link and asset under /explorer resolves to a built file, and
+ *     every /icons/ reference to a shared icon (repo public/icons);
  *   - no page links to a redirect stub (links must use canonical URLs);
  *   - every page has a title, a description and a self-referencing
  *     canonical URL, and titles are unique;
  *   - no section renders a heading without content.
- * Prints a size summary. Exits 1 on any failure.
+ * Links to the rest of l2api.dev (landing, docs, API) are checked on the
+ * assembled site (scripts/check-site.mjs). Prints a size summary. Exits 1
+ * on any failure.
  *
  *   node scripts/check-dist.mjs [distDir]
  */
@@ -15,7 +19,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = path.resolve(process.argv[2] ?? fileURLToPath(new URL("../dist", import.meta.url)));
-const SITE = "https://explorer.l2api.dev";
+const icons = fileURLToPath(new URL("../../../public/icons", import.meta.url));
+const BASE = "/explorer";
+const SITE = `https://l2api.dev${BASE}`;
 
 // Item ids the dataset links to but the API does not serve (404 there too).
 const KNOWN_DEAD_LINKS = new Set(["/interlude/items/65336"]);
@@ -67,7 +73,14 @@ for (const [f, html] of htmlByFile) {
 
   for (const [, attr] of html.matchAll(/\s(?:href|src)="(\/[^"]*)"/g)) {
     if (attr.startsWith("//")) continue;
-    const target = decodeURI(attr.split(/[?#]/)[0]) || "/";
+    const url = decodeURI(attr.split(/[?#]/)[0]);
+    if (url.startsWith("/icons/")) {
+      links++;
+      if (!existsSync(path.join(icons, url.slice("/icons/".length)))) deadLinks.set(url, (deadLinks.get(url) ?? 0) + 1);
+      continue;
+    }
+    if (url !== BASE && !url.startsWith(`${BASE}/`)) continue;
+    const target = url.slice(BASE.length) || "/";
     links++;
     const file = resolve(target);
     if (!file) {

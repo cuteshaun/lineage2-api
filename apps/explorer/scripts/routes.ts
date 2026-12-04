@@ -1,10 +1,12 @@
 /**
- * Hosting rules for the static explorer on Vercel (apps/explorer/vercel.json).
+ * The explorer's routing rules (apps/explorer/routes.json), in vercel.json
+ * syntax and relative to the explorer root; the l2api.dev build mounts them
+ * under /explorer (scripts/build-site.mjs).
  *
- *   pnpm --filter @l2api/explorer gen:vercel
+ *   pnpm --filter @l2api/explorer gen:routes
  *
  * The monster redirects depend on the dataset, so the file is generated;
- * tests/explorer-vercel-config.test.ts fails when the committed copy is stale.
+ * tests/explorer-routes.test.ts fails when the committed copy is stale.
  */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -15,9 +17,6 @@ const CHRONICLE = "interlude";
 // module object; under Vite (tests) it is the app itself.
 const app = (api as unknown as { default?: typeof api }).default ?? api;
 
-// Game icons have stable, unhashed URLs: one day in the browser plus a week
-// of stale-while-revalidate, as before (never `immutable`).
-const ICON_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
 // Content-hashed build output: bundles, search indexes, "Show more" lists.
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
@@ -91,23 +90,10 @@ export async function monsterRedirects() {
   }));
 }
 
-export async function vercelConfig() {
+export async function explorerRoutes() {
   return {
-    $schema: "https://openapi.vercel.sh/vercel.json",
-    framework: null,
-    installCommand: "pnpm install --frozen-lockfile",
-    buildCommand: "pnpm build",
-    outputDirectory: "dist",
-    cleanUrls: true,
-    trailingSlash: false,
-    redirects: [
-      { source: "/", destination: `/${CHRONICLE}`, permanent: false },
-      // The old explorer served its own copy of the API; the API lives at l2api.dev.
-      { source: "/api/:path*", destination: "https://l2api.dev/api/:path*", permanent: true },
-      ...(await monsterRedirects()),
-    ],
+    redirects: [{ source: "/", destination: `/${CHRONICLE}`, permanent: false }, ...(await monsterRedirects())],
     headers: [
-      { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
       { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
       { source: "/search/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
       { source: "/data/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
@@ -117,7 +103,7 @@ export async function vercelConfig() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.env.L2API_ROOT ??= fileURLToPath(new URL("../../..", import.meta.url));
-  const out = fileURLToPath(new URL("../vercel.json", import.meta.url));
-  writeFileSync(out, `${JSON.stringify(await vercelConfig(), null, 2)}\n`);
+  const out = fileURLToPath(new URL("../routes.json", import.meta.url));
+  writeFileSync(out, `${JSON.stringify(await explorerRoutes(), null, 2)}\n`);
   console.log(`wrote ${out}`);
 }

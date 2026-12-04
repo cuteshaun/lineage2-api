@@ -12,7 +12,11 @@ process.env.L2API_ROOT ??= repoRoot;
 
 const iconsDir = path.join(repoRoot, "public/icons");
 
-/** Serves the shared game icons (repo public/icons) at /icons in dev and copies them into the build. */
+/**
+ * Serves the shared game icons (repo public/icons) at /icons in dev. The
+ * build does not copy them: l2api.dev serves one set at /icons for the API,
+ * the landing and the explorer (scripts/build-site.mjs).
+ */
 function sharedIcons() {
   return {
     name: "l2api-shared-icons",
@@ -25,17 +29,14 @@ function sharedIcons() {
           fs.createReadStream(file).pipe(res);
         });
       },
-      "astro:build:done": ({ dir }) => {
-        fs.cpSync(iconsDir, path.join(fileURLToPath(dir), "icons"), { recursive: true });
-      },
     },
   };
 }
 
 export default defineConfig({
-  // Served at explorer.l2api.dev for now; the single-domain move sets
-  // site: "https://l2api.dev" and base: "/explorer".
-  site: "https://explorer.l2api.dev",
+  // Mounted at l2api.dev/explorer by the l2api.dev build (scripts/build-site.mjs).
+  site: "https://l2api.dev",
+  base: "/explorer",
   trailingSlash: "never",
   build: { format: "file" },
   integrations: [react(), sharedIcons()],

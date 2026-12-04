@@ -3,7 +3,7 @@ title: Code examples
 description: Dependency-free fetch snippets for the most common requests
 ---
 
-All examples use the native `fetch` API and work unchanged in browsers, Node.js 18+, Deno and Bun. No API key, no SDK, no dependencies. Every response is wrapped in `{ data }` (single resource) or `{ data, meta }` (list) — see [Endpoints](/endpoints/) for the full parameter reference.
+All examples use the native `fetch` API and work unchanged in browsers, Node.js 18+, Deno and Bun. No API key, no SDK, no dependencies. Every response is wrapped in `{ data }` (single resource) or `{ data, meta }` (list) — see [Endpoints](/docs/endpoints) for the full parameter reference.
 
 ```js
 const API = "https://l2api.dev/api/interlude";
@@ -89,7 +89,7 @@ console.log(`${count} monsters at level 70+`);
 
 ## TypeScript
 
-The API ships an [OpenAPI 3 spec](/openapi/) with an absolute production server URL, so any OpenAPI-to-TypeScript generator can produce types for it. Until you set that up, a minimal typed helper is enough:
+The API ships an [OpenAPI 3 spec](/docs/openapi) with an absolute production server URL, so any OpenAPI-to-TypeScript generator can produce types for it. Until you set that up, a minimal typed helper is enough:
 
 ```ts
 const API = "https://l2api.dev/api/interlude";
@@ -109,4 +109,4 @@ const { data } = await get<ItemListEntry[]>("/items?q=dagger&type=weapon");
 
 ## Caching and rate limits
 
-Responses are cacheable (`Cache-Control: public, max-age=300`) and CORS is open, so browser apps can call the API directly. There is a per-IP rate limit on `/api/*` — see [Scope](/limitations/) — so cache results client-side instead of re-fetching the same URL in a loop.
+Responses are cacheable (`Cache-Control: public, max-age=300`) and CORS is open, so browser apps can call the API directly. There is a per-IP rate limit on `/api/*` — see [Scope](/docs/limitations) — so cache results client-side instead of re-fetching the same URL in a loop.

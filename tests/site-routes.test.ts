@@ -1,42 +1,67 @@
 import { describe, expect, it } from "vitest";
-import { siteRoutes } from "../scripts/build-site.mjs";
+import { cleanUrlOverrides, siteRoutes } from "../scripts/build-site.mjs";
 
 // The l2api.dev routing table (Build Output API, scripts/build-site.mjs).
-// A small matcher replays it the way the platform does: header and
-// redirect routes, the filesystem, the /api rewrite, then the error phase.
+// A small matcher replays it the way the platform does: host conditions,
+// header and redirect routes, the filesystem, then the routes that handle
+// a miss.
 
-type Route = { src?: string; dest?: string; status?: number; headers?: Record<string, string>; continue?: boolean; handle?: string };
+type Route = {
+  src?: string;
+  dest?: string;
+  status?: number;
+  headers?: Record<string, string>;
+  continue?: boolean;
+  handle?: string;
+  has?: { type: string; value: string }[];
+};
 
-const FILES = new Set(["/index", "/about", "/404", "/robots.txt", "/icons/x.png", "/_astro/a.css"]);
+// Served paths: clean URLs from the overrides, other files by name.
+const FILES = new Set([
+  "/index",
+  "/about",
+  "/404.html",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/icons/x.png",
+  "/_astro/a.css",
+  "/docs",
+  "/docs/endpoints",
+  "/docs/404.html",
+  "/docs/_astro/d.css",
+  "/docs/sitemap-index.xml",
+  "/explorer/interlude",
+  "/explorer/interlude/items/57",
+  "/explorer/404.html",
+  "/explorer/_astro/e.js",
+  "/explorer/search/interlude/items.0123456789.json",
+  "/explorer/sitemap.xml",
+]);
 
 type Resolved = { kind: string; headers?: Record<string, string>; [key: string]: unknown };
 
-function resolve(routes: Route[], path: string): Resolved {
+function resolve(routes: Route[], path: string, host = "l2api.dev"): Resolved {
   const headers: Record<string, string> = {};
-  let phase = "main";
   for (const r of routes) {
     if (r.handle === "filesystem") {
       const file = path === "/" ? "/index" : path;
       if (FILES.has(file)) return { kind: "static", file, headers };
       continue;
     }
-    if (r.handle === "error") {
-      phase = "error";
-      continue;
-    }
+    if (r.has && !r.has.every((h) => h.type === "host" && new RegExp(`^(?:${h.value})$`).test(host))) continue;
     const m = r.src ? new RegExp(r.src).exec(path) : null;
     if (!m) continue;
     const sub = (s: string) => s.replace(/\$(\d+)/g, (_, i) => m[Number(i)] ?? "");
-    if (phase === "error") return { kind: "static", file: r.dest, status: r.status, headers };
     if (r.continue && r.headers) {
       for (const [k, v] of Object.entries(r.headers)) headers[k.toLowerCase()] = sub(v);
       continue;
     }
     if (r.status && r.headers?.Location) return { kind: "redirect", status: r.status, location: sub(r.headers.Location) };
+    if (r.dest && r.status) return { kind: "static", file: sub(r.dest), status: r.status, headers };
     if (r.dest) return { kind: "function", dest: sub(r.dest), headers };
     if (r.status === 404) return { kind: "notfound" };
   }
-  return { kind: "error-phase-missed" };
+  return { kind: "unrouted" };
 }
 
 describe("site routes", () => {
@@ -49,26 +74,108 @@ describe("site routes", () => {
     expect(resolve(prod, "/api/openapi.json")).toMatchObject({ kind: "function", dest: "/api?__l2path=openapi.json" });
   });
 
-  it("serves pages at clean URLs without a trailing slash", () => {
+  it("serves every app's pages at clean URLs without a trailing slash", () => {
     expect(resolve(prod, "/")).toMatchObject({ kind: "static", file: "/index" });
     expect(resolve(prod, "/about")).toMatchObject({ kind: "static", file: "/about" });
+    expect(resolve(prod, "/docs")).toMatchObject({ kind: "static", file: "/docs" });
+    expect(resolve(prod, "/docs/endpoints")).toMatchObject({ kind: "static", file: "/docs/endpoints" });
+    expect(resolve(prod, "/explorer/interlude/items/57")).toMatchObject({ kind: "static", file: "/explorer/interlude/items/57" });
     expect(resolve(prod, "/about.html")).toEqual({ kind: "redirect", status: 308, location: "/about" });
     expect(resolve(prod, "/about/")).toEqual({ kind: "redirect", status: 308, location: "/about" });
+    expect(resolve(prod, "/docs/endpoints/")).toEqual({ kind: "redirect", status: 308, location: "/docs/endpoints" });
+    expect(resolve(prod, "/docs/index")).toEqual({ kind: "redirect", status: 308, location: "/docs" });
     expect(resolve(prod, "/api/interlude/items/57/")).toEqual({ kind: "redirect", status: 308, location: "/api/interlude/items/57" });
   });
 
-  it("answers unknown pages with the 404 page", () => {
-    expect(resolve(prod, "/nope")).toMatchObject({ kind: "static", file: "/404", status: 404 });
+  it("keeps the explorer's own redirects under /explorer", () => {
+    expect(resolve(prod, "/explorer")).toEqual({ kind: "redirect", status: 307, location: "/explorer/interlude" });
+    // A canonical monster linked under /npcs (12774 opens the first id range).
+    expect(resolve(prod, "/explorer/interlude/npcs/12774")).toEqual({
+      kind: "redirect",
+      status: 308,
+      location: "/explorer/interlude/monsters/12774",
+    });
   });
 
-  it("caches hashed assets for a year and icons for a day", () => {
-    expect(resolve(prod, "/_astro/a.css").headers?.["cache-control"]).toBe("public, max-age=31536000, immutable");
-    expect(resolve(prod, "/icons/x.png").headers?.["cache-control"]).toBe("public, max-age=86400, stale-while-revalidate=604800");
+  it("answers unknown paths with their app's 404 page, served by its file name", () => {
+    for (const path of ["/nope", "/404", "/icons/missing.png", "/about/x", "/docsx"]) {
+      expect(resolve(prod, path)).toMatchObject({ kind: "static", file: "/404.html", status: 404 });
+    }
+    for (const path of ["/docs/nope", "/docs/404"]) {
+      expect(resolve(prod, path)).toMatchObject({ kind: "static", file: "/docs/404.html", status: 404 });
+    }
+    for (const path of ["/explorer/nope", "/explorer/interlude/items/999999"]) {
+      expect(resolve(prod, path)).toMatchObject({ kind: "static", file: "/explorer/404.html", status: 404 });
+    }
+    expect(resolve(prod, "/404.html")).toEqual({ kind: "redirect", status: 308, location: "/404" });
+    expect(resolve(prod, "/api/nope")).toMatchObject({ kind: "function", dest: "/api?__l2path=nope" });
+  });
+
+  it("caches hashed files for a year and icons for a day", () => {
+    const cache = (path: string) => resolve(prod, path).headers?.["cache-control"];
+    for (const path of ["/_astro/a.css", "/docs/_astro/d.css", "/explorer/_astro/e.js", "/explorer/search/interlude/items.0123456789.json"]) {
+      expect(cache(path)).toBe("public, max-age=31536000, immutable");
+    }
+    expect(cache("/icons/x.png")).toBe("public, max-age=86400, stale-while-revalidate=604800");
+    expect(cache("/docs/endpoints")).toBeUndefined();
   });
 
   it("marks every preview response noindex, and no production response", () => {
     expect(resolve(preview, "/about").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
+    expect(resolve(preview, "/docs/endpoints").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
     expect(resolve(preview, "/api/interlude/items/57").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
     expect(resolve(prod, "/about").headers?.["x-robots-tag"]).toBeUndefined();
+  });
+
+  it("redirects every docs.l2api.dev URL to l2api.dev/docs in one hop", () => {
+    const docs = (path: string) => resolve(prod, path, "docs.l2api.dev");
+    const moved = (location: string) => ({ kind: "redirect", status: 308, location });
+    expect(docs("/")).toEqual(moved("https://l2api.dev/docs"));
+    expect(docs("/endpoints/")).toEqual(moved("https://l2api.dev/docs/endpoints"));
+    expect(docs("/endpoints")).toEqual(moved("https://l2api.dev/docs/endpoints"));
+    expect(docs("/sitemap-index.xml")).toEqual(moved("https://l2api.dev/docs/sitemap-index.xml"));
+  });
+
+  it("redirects every explorer.l2api.dev URL in one hop: pages to /explorer, the API and icons to their own paths", () => {
+    const explorer = (path: string) => resolve(prod, path, "explorer.l2api.dev");
+    const moved = (location: string) => ({ kind: "redirect", status: 308, location });
+    expect(explorer("/")).toEqual(moved("https://l2api.dev/explorer"));
+    expect(explorer("/interlude/items/57")).toEqual(moved("https://l2api.dev/explorer/interlude/items/57"));
+    expect(explorer("/interlude/")).toEqual(moved("https://l2api.dev/explorer/interlude"));
+    expect(explorer("/search/interlude/items.0123456789.json")).toEqual(
+      moved("https://l2api.dev/explorer/search/interlude/items.0123456789.json")
+    );
+    expect(explorer("/api")).toEqual(moved("https://l2api.dev/api"));
+    expect(explorer("/api/interlude/items/57")).toEqual(moved("https://l2api.dev/api/interlude/items/57"));
+    expect(explorer("/icons/x.png")).toEqual(moved("https://l2api.dev/icons/x.png"));
+  });
+
+  it("leaves l2api.dev itself out of the subdomain redirects", () => {
+    expect(resolve(prod, "/", "l2api.dev")).toMatchObject({ kind: "static", file: "/index" });
+    expect(resolve(prod, "/", "lineage2-abc123-cuteshauns-projects.vercel.app")).toMatchObject({ kind: "static", file: "/index" });
+  });
+
+  it("gives every page but the 404 pages a clean URL, nested index pages their directory", () => {
+    expect(
+      cleanUrlOverrides([
+        "index.html",
+        "about.html",
+        "404.html",
+        "docs/index.html",
+        "docs/endpoints/index.html",
+        "docs/404.html",
+        "explorer/interlude.html",
+        "explorer/interlude/items/404.html",
+        "explorer/404.html",
+      ])
+    ).toEqual({
+      "index.html": { path: "index" },
+      "about.html": { path: "about" },
+      "docs/index.html": { path: "docs" },
+      "docs/endpoints/index.html": { path: "docs/endpoints" },
+      "explorer/interlude.html": { path: "explorer/interlude" },
+      // Item 404 is a page like any other.
+      "explorer/interlude/items/404.html": { path: "explorer/interlude/items/404" },
+    });
   });
 });

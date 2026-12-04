@@ -17,13 +17,14 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/` (Vercel project `lineage2-api-explorer`, Root Directory `apps/explorer`; every push to `main` deploys it). It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
+- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/`. It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
+- One Vercel deployment (project `lineage2-api`, built from the repository root on every push to `main`) serves all of them on l2api.dev: the landing at `/`, the API at `/api/*`, the docs at `/docs/*`, the explorer at `/explorer/{chronicle}/*`. `docs.l2api.dev` and `explorer.l2api.dev` redirect there permanently once their domains are moved to that project (the Phase 5 cutover, `docs/migration/phase-5.md`); until then their old Vercel projects (`lineage2-api-docs`, `lineage2-api-explorer`) keep serving their last deployments and skip every new build.
 
-Three production-facing surfaces:
+Three production-facing surfaces, one deployment:
 
-1. **API + landing** — this repo (`main`)
-2. **Astro / Starlight docs** — `apps/docs/` in this repo
-3. **Knowledge base / explorer example** — `apps/explorer/` (static, no functions)
+1. **API + landing** — `apps/api`, `apps/web`
+2. **Astro / Starlight docs** — `apps/docs/`, at `/docs`
+3. **Knowledge base / explorer example** — `apps/explorer/` (static, no functions), at `/explorer`
 
 The API remains the source of truth. The landing, docs, and knowledge base are adoption and distribution surfaces; they consume the public API contract, they do not redefine it.
 
@@ -33,7 +34,7 @@ Public API contract is frozen unless a release-blocking issue is found.
 
 - Desktop design for the public-facing surfaces is mostly done.
 - Mobile design is not finished.
-- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `robots.txt`, `sitemap.xml`); remaining work is polish and the other surfaces.
+- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `sitemap.xml`). One `robots.txt` covers the domain and lists a sitemap per app; every canonical URL is on l2api.dev. Remaining work is polish.
 - Documentation covers endpoints, query parameters, and `fetch` examples (`apps/docs`); still wants more real-world recipes.
 - Analytics (Umami) is installed on the landing (`apps/web/src/layouts/Base.astro`).
 
@@ -47,10 +48,10 @@ A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 |---|---|
 | `packages/core` (`@l2api/core`) | The single source of truth: dataset access, indexes, DTO mapping, Zod schemas and shared query logic. Entry points: `@l2api/core` (server-only, reads the dataset with `node:fs`), `@l2api/core/query` (browser-safe list semantics), `@l2api/core/types` (types only), `@l2api/core/schemas` (Zod). |
 | `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `src/vercel.ts` is the Vercel function entry, bundled by `scripts/bundle.mjs`. `pnpm dev:api` serves it locally. |
-| `apps/web` (`@l2api/web`) | The l2api.dev landing (`/`, `/about`, 404, `robots.txt`, `sitemap.xml`): static Astro pages, no client JavaScript besides analytics. Its images are converted to WebP losslessly at build time and verified pixel-identical (`scripts/check-images.mjs`); keep them lossless. |
-| repo root | `vercel.json` and `scripts/build-site.mjs` build the l2api.dev deployment (Build Output API): the landing and the shared game icons (`public/icons`) as static files, the API as one Vercel function with the dataset. `pnpm build:site` builds it locally. |
-| `apps/docs` | The Astro / Starlight docs site. |
-| `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. `vercel.json` is generated (`pnpm --filter @l2api/explorer gen:vercel`). |
+| `apps/web` (`@l2api/web`) | The l2api.dev landing (`/`, `/about`, 404, `sitemap.xml`) and the `robots.txt` of the whole domain: static Astro pages, no client JavaScript besides analytics. Its images are converted to WebP losslessly at build time and verified pixel-identical (`scripts/check-images.mjs`); keep them lossless. |
+| repo root | `vercel.json` and `scripts/build-site.mjs` build the l2api.dev deployment (Build Output API): the landing, the docs under `/docs`, the explorer under `/explorer` and the shared game icons (`public/icons`) as static files, the API as one Vercel function with the dataset. `build-site.mjs` also holds the routing, including the permanent redirects from the old `docs.` and `explorer.` subdomains; `scripts/check-site.mjs` checks the assembled site (links, canonical URLs, each app's 404 page, sitemaps). `pnpm build:site` builds and checks it locally. |
+| `apps/docs` | The Astro / Starlight docs site, built with `base: "/docs"`; links inside MDX content carry the `/docs` prefix themselves. Its `vercel.json` only makes the retired `lineage2-api-docs` project skip builds. |
+| `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. Built with `base: "/explorer"`; its routing rules are generated into `routes.json` (`pnpm --filter @l2api/explorer gen:routes`) and mounted under `/explorer` by `scripts/build-site.mjs`. Its `vercel.json` only makes the retired `lineage2-api-explorer` project skip builds. |
 | `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
 | `tests/` | Snapshot, route and Hono app tests for the whole repo (`pnpm test`). |
 
@@ -65,7 +66,7 @@ Do not add user-facing wiki content, comments, ratings, screenshots, accounts or
 
 ### Knowledge base / explorer
 
-A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it. URLs are chronicle-aware (`/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
+A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it. URLs are chronicle-aware (`/explorer/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
 
 The knowledge base / explorer exists to:
 
@@ -432,7 +433,7 @@ Focus: make all deployed surfaces feel production-ready before doing deeper arch
   - API / landing
   - documentation site
   - knowledge base / explorer example
-- Improve SEO across all deployed surfaces (landing done: titles, descriptions, Open Graph, favicon, social preview image; docs/KB and canonical URLs still open).
+- Improve SEO across all deployed surfaces (landing done: titles, descriptions, Open Graph, favicon, social preview image; one domain with canonical URLs, one robots.txt and per-app sitemaps done in Phase 5).
 - Gather feedback from friends and early users.
 - Improve documentation with real examples (endpoint examples, query-parameter reference, `fetch` snippets and the TryIt box are done; practical recipes and more real Lineage 2 use cases still open).
 - Add analytics to each deployed project, likely Umami (landing done).

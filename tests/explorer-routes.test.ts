@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import app from "@l2api/api";
-import { vercelConfig } from "../apps/explorer/scripts/vercel-config";
+import { explorerRoutes } from "../apps/explorer/scripts/routes";
 
-// The static explorer's hosting rules depend on the dataset (monster ids),
-// so apps/explorer/vercel.json is generated. Regenerate with
-// `pnpm --filter @l2api/explorer gen:vercel` when this fails.
+// The static explorer's routing rules depend on the dataset (monster ids),
+// so apps/explorer/routes.json is generated. Regenerate with
+// `pnpm --filter @l2api/explorer gen:routes` when this fails.
 
 async function ids(listPath: string): Promise<number[]> {
   const out: number[] = [];
@@ -20,14 +20,14 @@ async function ids(listPath: string): Promise<number[]> {
   }
 }
 
-describe("explorer vercel.json", () => {
+describe("explorer routes.json", () => {
   it("is up to date", async () => {
-    const committed = JSON.parse(readFileSync(path.join(__dirname, "../apps/explorer/vercel.json"), "utf8"));
-    expect(committed).toEqual(await vercelConfig());
+    const committed = JSON.parse(readFileSync(path.join(__dirname, "../apps/explorer/routes.json"), "utf8"));
+    expect(committed).toEqual(await explorerRoutes());
   });
 
   it("redirects /npcs/{id} of every canonical monster, and of nothing that has an NPC page", async () => {
-    const config = await vercelConfig();
+    const config = await explorerRoutes();
     const rules = config.redirects
       .filter((r) => r.source.startsWith("/interlude/npcs/:id("))
       .map((r) => new RegExp(`^(?:${r.source.slice("/interlude/npcs/:id(".length, -1)})$`));

@@ -37,7 +37,14 @@ Run the docs site:
 pnpm run dev:docs
 ```
 
-Repository layout: `packages/core` (data, DTOs, shared logic), `apps/api` (Hono API), `apps/docs` (Starlight), `apps/explorer` (explorer, being ported to Astro). See `AGENTS.md` for details.
+Run or build the explorer (a static Astro site; every page is built from the API app in-process):
+
+```bash
+pnpm dev:explorer     # http://localhost:4321/interlude
+pnpm build:explorer   # apps/explorer/dist, then link and metadata checks
+```
+
+Repository layout: `packages/core` (data, DTOs, shared logic), `apps/api` (Hono API), `apps/docs` (Starlight), `apps/explorer` (static Astro explorer). See `AGENTS.md` for details.
 
 The generated dataset is committed under `data/generated/interlude/`, so a fresh clone can run without a local datapack.
 

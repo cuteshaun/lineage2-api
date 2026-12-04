@@ -1,0 +1,21 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ClassesView } from "@/views/Classes";
+import { classRows } from "@/lib/site";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+---
+
+<Page
+  title="Classes"
+  description={`The Lineage 2 Interlude class tree: all ${classRows.length} classes by race, from base class to third profession, with skills and spellbooks.`}
+  path={`/${chronicle}/classes`}
+  section="classes"
+>
+  <ClassesView chronicle={chronicle} classes={classRows} />
+</Page>

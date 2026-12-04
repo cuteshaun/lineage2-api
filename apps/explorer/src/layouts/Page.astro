@@ -1,0 +1,65 @@
+---
+/**
+ * Every explorer page: unique title and description, canonical URL,
+ * Open Graph basics, then the chronicle header, main column and footer.
+ */
+import "@/styles/global.css";
+// Server-only build data; importing it also installs the canonical link
+// mapping used by href() while pages render.
+import { CHRONICLE } from "@/lib/site";
+import { href } from "@/lib/href";
+import { ChronicleNav, type ChronicleSection } from "@/components/explorer/ChronicleNav";
+
+interface Props {
+  /** Page title; the site name is appended. */
+  title: string;
+  description: string;
+  /** Canonical path without base, e.g. "/interlude/items/57". */
+  path: string;
+  section?: ChronicleSection;
+  overview?: boolean;
+  noindex?: boolean;
+}
+
+const { title, description, path, section, overview = false, noindex = false } = Astro.props;
+const fullTitle = `${title} | Lineage 2 Interlude Explorer`;
+const canonical = new URL(href(path), Astro.site).href;
+const ogImage = "https://l2api.dev/landing-icons/og-image.jpg";
+---
+
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <link rel="icon" href={href("/favicon.ico")} sizes="any" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lineage 2 API" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body class="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div class="flex min-h-screen flex-col bg-zinc-50 dark:bg-black">
+      <ChronicleNav chronicle={CHRONICLE} section={section} overview={overview} />
+      <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-8 mt-5">
+        <slot />
+      </main>
+      <footer class="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black">
+        <div class="mx-auto flex max-w-6xl flex-col items-center gap-2 px-6 py-4 text-sm text-zinc-500 sm:flex-row sm:justify-between dark:text-zinc-400">
+          <span class="font-mono tracking-widest">
+            © 2026 Built by <a href="https://tsapko.me/">cuteshaun</a>
+          </span>
+          <span>Not affiliated with NCSoft.</span>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

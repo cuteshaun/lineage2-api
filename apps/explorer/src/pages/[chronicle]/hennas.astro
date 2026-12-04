@@ -1,0 +1,31 @@
+---
+import Page from "@/layouts/Page.astro";
+import { HennaCatalogView } from "@/views/Hennas";
+import { href } from "@/lib/href";
+import { hennaRows } from "@/lib/site";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const hennasPath = href(`/${chronicle}/hennas`);
+---
+
+<Page
+  title="Hennas"
+  description={`All ${hennaRows.length} Lineage 2 Interlude henna symbols grouped by stat, with engrave prices, dyes and class restrictions.`}
+  path={`/${chronicle}/hennas`}
+  section="hennas"
+>
+  <script slot="head" is:inline define:vars={{ hennasPath }}>
+    // Old URLs: ?symbolId= and ?classId= views (symbolId wins), now static pages.
+    const q = new URLSearchParams(location.search);
+    const symbolId = Number(q.get("symbolId") ?? NaN);
+    const classId = Number(q.get("classId") ?? NaN);
+    if (Number.isInteger(symbolId) && symbolId > 0) location.replace(`${hennasPath}/${symbolId}`);
+    else if (Number.isInteger(classId) && classId >= 0) location.replace(`${hennasPath}/class/${classId}`);
+  </script>
+  <HennaCatalogView chronicle={chronicle} hennas={hennaRows} />
+</Page>

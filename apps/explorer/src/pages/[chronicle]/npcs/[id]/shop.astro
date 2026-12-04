@@ -1,0 +1,29 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ShopView } from "@/views/Shop";
+import { apiGet } from "@/lib/api";
+import { count, list } from "@/lib/seo";
+import type { ShopResponseDto } from "@l2api/core/types";
+
+// Only NPCs that sell or exchange something have a shop page.
+export async function getStaticPaths() {
+  const { CHRONICLE, shopNpcIds } = await import("@/lib/site");
+  return shopNpcIds.map((id) => ({ params: { chronicle: CHRONICLE, id: String(id) } }));
+}
+
+const { chronicle, id } = Astro.params;
+const shop = await apiGet<ShopResponseDto>(`/api/${chronicle}/npcs/${id}/shop`);
+const offers = list([
+  (shop.buyList?.length ?? 0) > 0 && count(shop.buyList!.length, "item"),
+  (shop.exchanges?.length ?? 0) > 0 && count(shop.exchanges!.length, "exchange"),
+]);
+---
+
+<Page
+  title={`${shop.npc.name} Shop`}
+  description={`What ${shop.npc.name} sells in Lineage 2 Interlude: ${offers}, with prices and required items.`}
+  path={`/${chronicle}/npcs/${id}/shop`}
+  section="npcs"
+>
+  <ShopView chronicle={chronicle} shop={shop} />
+</Page>

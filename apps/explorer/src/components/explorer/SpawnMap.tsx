@@ -1,16 +1,16 @@
-import Image from "next/image";
-import mapImage from "@/interlude-big-map.png";
+import mapImage from "@/assets/interlude-big-map.webp";
 import { worldToMap } from "@/lib/world-map";
-import type { EnrichedSpawnDto } from "@/lib/api/dto/spawn";
+import type { EnrichedSpawnDto } from "@l2api/core/types";
 
 /**
  * Proof-of-concept spawn map overlay.
  *
- * Renders the bundled Interlude world map (1812×2620 PNG) with one small
- * marker per spawn point absolutely positioned on top. Markers use CSS
- * percentages from `worldToMap()`, so marker placement stays accurate at
- * any rendered size — the container just needs to preserve the image's
- * aspect ratio, which `next/image` handles naturally.
+ * Renders the bundled Interlude world map (1812×2620, a content-hashed WebP
+ * asset) with one small marker per spawn point absolutely positioned on
+ * top. Markers use CSS percentages from `worldToMap()`, so marker placement
+ * stays accurate at any rendered size — the container just needs to
+ * preserve the image's aspect ratio (intrinsic width/height + h-auto).
+ * The image is lazy: it loads only once the map is shown.
  *
  * This is a spike. No zoom, no pan, no clustering of overlapping markers,
  * no region labels. The mapping is approximate; see `lib/world-map.ts`
@@ -19,13 +19,14 @@ import type { EnrichedSpawnDto } from "@/lib/api/dto/spawn";
 export function SpawnMap({ spawns }: { spawns: EnrichedSpawnDto[] }) {
   return (
     <div className="relative mx-auto w-full max-w-[900px] overflow-hidden rounded border border-zinc-300 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-      <Image
-        src={mapImage}
+      <img
+        src={mapImage.src}
+        width={mapImage.width}
+        height={mapImage.height}
         alt="Interlude world map"
         className="block h-auto w-full"
-        sizes="(max-width: 900px) 100vw, 900px"
-        placeholder="blur"
-        priority={false}
+        loading="lazy"
+        decoding="async"
       />
       {spawns.map((s, idx) => {
         const pos = worldToMap(s.x, s.y);
@@ -33,7 +34,7 @@ export function SpawnMap({ spawns }: { spawns: EnrichedSpawnDto[] }) {
           <span
             key={`${s.x}-${s.y}-${s.z}-${idx}`}
             title={
-              `X: ${s.x.toLocaleString()}   Y: ${s.y.toLocaleString()}   Z: ${s.z.toLocaleString()}` +
+              `X: ${s.x.toLocaleString("en-US")}   Y: ${s.y.toLocaleString("en-US")}   Z: ${s.z.toLocaleString("en-US")}` +
               (s.region ? `\n${s.region.name}` : "")
             }
             style={{ left: pos.left, top: pos.top }}

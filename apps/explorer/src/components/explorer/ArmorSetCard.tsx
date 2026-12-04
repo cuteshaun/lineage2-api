@@ -3,9 +3,9 @@ import { ItemIcon } from "@/components/explorer/ItemIcon";
 import type {
   ArmorSetDetailDto,
   ArmorSetPieceDto,
-} from "@/lib/api/dto/armor-set";
-import type { SkillSummaryDto } from "@/lib/api/dto/skill";
-import type { SkillEffect } from "@/lib/types";
+  SkillSummaryDto,
+  SkillEffect,
+} from "@l2api/core/types";
 
 const SET_STAT_LABELS: Record<string, string> = {
   pAtk: "P. Atk.",

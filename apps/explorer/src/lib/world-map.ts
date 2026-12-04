@@ -1,7 +1,7 @@
 /**
  * Lineage 2 world-to-map coordinate calibration.
  *
- * The bundled `src/interlude-big-map.png` is 1812×2620 and approximately
+ * The bundled `src/assets/interlude-big-map.webp` is 1812×2620 and approximately
  * covers the following world coordinate bounds. These values are a
  * first-pass calibration for the spawn-map spike:
  *

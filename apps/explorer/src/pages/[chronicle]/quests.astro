@@ -1,0 +1,21 @@
+---
+import Page from "@/layouts/Page.astro";
+import { QuestsView } from "@/views/Quests";
+import { questRows } from "@/lib/site";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+---
+
+<Page
+  title="Quests"
+  description={`All ${questRows.length} Lineage 2 Interlude quests with level, race and class requirements, start NPCs and rewards.`}
+  path={`/${chronicle}/quests`}
+  section="quests"
+>
+  <QuestsView chronicle={chronicle} quests={questRows} />
+</Page>

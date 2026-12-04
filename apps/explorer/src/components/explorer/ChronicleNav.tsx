@@ -1,28 +1,27 @@
-"use client";
-
 import Link from "@/components/Link";
-import { usePathname } from "next/navigation";
-import type { Chronicle } from "@/lib/chronicles";
+import type { Chronicle } from "@l2api/core/types";
 
+export type ChronicleSection =
+  | "items"
+  | "npcs"
+  | "monsters"
+  | "armor-sets"
+  | "classes"
+  | "quests"
+  | "hennas"
+  | "locations";
+
+/** Static site header. The overview page hides the section links (`overview`). */
 export function ChronicleNav({
   chronicle,
   section,
+  overview = false,
 }: {
   chronicle: Chronicle;
-  section?:
-    | "items"
-    | "npcs"
-    | "monsters"
-    | "armor-sets"
-    | "classes"
-    | "quests"
-    | "hennas"
-    | "locations";
+  section?: ChronicleSection;
+  overview?: boolean;
 }) {
-  const pathname = usePathname();
-  const isOverview = pathname === `/${chronicle}`;
-
-  const links: Array<{ href: string; label: string; key: typeof section }> = [
+  const links: Array<{ href: string; label: string; key: ChronicleSection }> = [
     { href: `/${chronicle}/items`, label: "Items", key: "items" },
     { href: `/${chronicle}/npcs`, label: "NPCs", key: "npcs" },
     { href: `/${chronicle}/monsters`, label: "Monsters", key: "monsters" },
@@ -46,7 +45,7 @@ export function ChronicleNav({
         >
           lineage2-api
         </Link>
-        {!isOverview && (
+        {!overview && (
           <nav className="flex gap-4 text-sm">
             {links.map((link) => (
               <Link

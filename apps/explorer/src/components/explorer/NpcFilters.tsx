@@ -1,7 +1,4 @@
-"use client";
-
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import type { FormEvent } from "react";
 
 const NPC_SORT_OPTIONS = [
   { value: "", label: "Default" },
@@ -18,30 +15,27 @@ const NPC_SORT_OPTIONS = [
  * allowed npcType values so that /monsters can expose only monster types.
  */
 export function NpcFilters({
-  basePath,
+  values,
+  onApply,
   npcTypes,
 }: {
-  basePath: string;
   npcTypes: string[];
+  /** Current URL query (the form's initial values). */
+  values: URLSearchParams;
+  /** Receives the new query (non-empty fields, no offset). */
+  onApply: (params: URLSearchParams) => void;
 }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const onSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      const form = new FormData(e.currentTarget);
-      const params = new URLSearchParams();
-      for (const [key, value] of form.entries()) {
-        const v = String(value).trim();
-        if (v) params.set(key, v);
-      }
-      params.delete("offset");
-      const qs = params.toString();
-      router.push(qs ? `${basePath}?${qs}` : basePath);
-    },
-    [basePath, router]
-  );
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const params = new URLSearchParams();
+    for (const [key, value] of form.entries()) {
+      const v = String(value).trim();
+      if (v) params.set(key, v);
+    }
+    params.delete("offset");
+    onApply(params);
+  };
 
   return (
     <form
@@ -52,7 +46,7 @@ export function NpcFilters({
         <input
           name="q"
           type="text"
-          defaultValue={searchParams.get("q") ?? ""}
+          defaultValue={values.get("q") ?? ""}
           placeholder="name contains…"
           className={inputClass}
         />
@@ -60,7 +54,7 @@ export function NpcFilters({
       <Field label="npcType">
         <select
           name="npcType"
-          defaultValue={searchParams.get("npcType") ?? ""}
+          defaultValue={values.get("npcType") ?? ""}
           className={inputClass}
         >
           <option value="">any</option>
@@ -76,7 +70,7 @@ export function NpcFilters({
           name="levelMin"
           type="number"
           min="1"
-          defaultValue={searchParams.get("levelMin") ?? ""}
+          defaultValue={values.get("levelMin") ?? ""}
           placeholder="—"
           className={inputClass}
         />
@@ -86,7 +80,7 @@ export function NpcFilters({
           name="levelMax"
           type="number"
           min="1"
-          defaultValue={searchParams.get("levelMax") ?? ""}
+          defaultValue={values.get("levelMax") ?? ""}
           placeholder="—"
           className={inputClass}
         />
@@ -94,7 +88,7 @@ export function NpcFilters({
       <Field label="Sort">
         <select
           name="sort"
-          defaultValue={searchParams.get("sort") ?? ""}
+          defaultValue={values.get("sort") ?? ""}
           className={inputClass}
         >
           {NPC_SORT_OPTIONS.map((o) => (

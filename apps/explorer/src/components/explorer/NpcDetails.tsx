@@ -1,10 +1,7 @@
 import Link from "@/components/Link";
 import { DropsTable } from "./DropsTable";
 import { SpawnSummary } from "./SpawnSummary";
-import type { Chronicle } from "@/lib/chronicles";
-import type { NpcDetailDto } from "@/lib/api/dto/npc";
-import type { NpcDropsDto } from "@/lib/api/dto/drops";
-import type { EnrichedSpawnDto } from "@/lib/api/dto/spawn";
+import type { Chronicle, NpcDetailDto, NpcDropsDto, EnrichedSpawnDto } from "@l2api/core/types";
 
 /**
  * Compact shop summary passed in by the page handler. Counts only —
@@ -285,7 +282,7 @@ function Stat({
           ? "Yes"
           : "No"
         : typeof value === "number"
-          ? value.toLocaleString()
+          ? value.toLocaleString("en-US")
           : String(value);
   return (
     <div>

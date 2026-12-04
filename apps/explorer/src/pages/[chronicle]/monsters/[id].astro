@@ -1,0 +1,53 @@
+---
+import Page from "@/layouts/Page.astro";
+import Redirect from "@/layouts/Redirect.astro";
+import { NpcPageView } from "@/views/NpcPage";
+import { apiFetch, apiGet } from "@/lib/api";
+import { humanize, list } from "@/lib/seo";
+import type { EnrichedSpawnDto, NpcDetailDto, NpcDropsDto } from "@l2api/core/types";
+
+// Canonical monsters, plus redirect stubs for merged alias ids.
+export async function getStaticPaths() {
+  const { CHRONICLE, monsterRows, aliasRedirects } = await import("@/lib/site");
+  return [
+    ...monsterRows.map((m) => ({ params: { chronicle: CHRONICLE, id: String(m.id) }, props: {} })),
+    ...[...aliasRedirects.monsters].map(([id, to]) => ({ params: { chronicle: CHRONICLE, id: String(id) }, props: { redirectTo: to } })),
+  ];
+}
+
+const { chronicle, id } = Astro.params;
+const { redirectTo } = Astro.props as { redirectTo?: string };
+
+let data = null;
+if (!redirectTo) {
+  const monster = await apiGet<NpcDetailDto>(`/api/${chronicle}/monsters/${id}`);
+  // 404s on drops/spawns mean "no data", not an error.
+  const drops = await apiFetch<NpcDropsDto>(`/api/${chronicle}/npcs/${id}/drops`);
+  const spawns = await apiFetch<EnrichedSpawnDto[]>(`/api/${chronicle}/npcs/${id}/spawns`);
+  data = { npc: monster, drops: drops.ok ? drops.data : null, spawns: spawns.ok ? spawns.data : null };
+}
+
+const m = data?.npc;
+const type = humanize(m?.npcType) || "Monster";
+const level = m?.level != null ? `Level ${m.level} ` : "";
+const description = m
+  ? `${m.name}: ${level.toLowerCase()}${type.toLowerCase()} in Lineage 2 Interlude${
+      m.primaryLocation ? ` (${m.primaryLocation.name})` : ""
+    }. ${list([
+      "Stats",
+      (data!.drops?.drops.length ?? 0) > 0 && "drops and spoils",
+      m.skills.length > 0 && "skills",
+      (data!.spawns?.length ?? 0) > 0 && "spawn locations",
+    ])}.`
+  : "";
+---
+
+{
+  redirectTo ? (
+    <Redirect to={redirectTo} />
+  ) : (
+    <Page title={`${m!.name} — ${level}${type}`} description={description} path={`/${chronicle}/monsters/${id}`} section="monsters">
+      <NpcPageView chronicle={chronicle} kind="monster" {...data!} />
+    </Page>
+  )
+}

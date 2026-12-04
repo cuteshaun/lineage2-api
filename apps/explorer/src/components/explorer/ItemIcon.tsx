@@ -3,9 +3,8 @@
  * the file is missing). Resolves the URL from `iconFile` as `/icons/${file}`
  * and falls back to `/icons/NOIMAGE.png` when `iconFile` is null.
  *
- * Plain <img> is deliberate — these are small (≈28 px) static PNGs, and
- * next/image would pull in the optimization pipeline for no measurable gain
- * at this size while requiring extra config.
+ * Plain <img> is deliberate — these are small (≈28 px) static PNGs; an
+ * image optimization pipeline would add nothing measurable at this size.
  */
 export function ItemIcon({
   iconFile,

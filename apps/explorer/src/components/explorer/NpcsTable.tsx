@@ -1,11 +1,12 @@
-import Link from "@/components/Link";
-import type { NpcListDto } from "@/lib/api/dto/npc";
+import { npcHref } from "@/lib/href";
+import type { NpcListDto } from "@l2api/core/types";
 
+/** NPC/monster list rows. Names link to each NPC's canonical page (monsters live under /monsters). */
 export function NpcsTable({
-  basePath,
+  chronicle,
   rows,
 }: {
-  basePath: string;
+  chronicle: string;
   rows: NpcListDto[];
 }) {
   return (
@@ -31,12 +32,12 @@ export function NpcsTable({
                 {npc.id}
               </td>
               <td className="px-3 py-2">
-                <Link
-                  href={`${basePath}/${npc.id}`}
+                <a
+                  href={npcHref(chronicle, npc.id, npc.npcType)}
                   className="text-zinc-900 hover:underline dark:text-zinc-100"
                 >
                   {npc.name}
-                </Link>
+                </a>
               </td>
               <td className="px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400">
                 {npc.title ?? "—"}
@@ -48,7 +49,7 @@ export function NpcsTable({
                 {npc.level ?? "—"}
               </td>
               <td className="px-3 py-2 text-right font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                {npc.hp?.toLocaleString() ?? "—"}
+                {npc.hp?.toLocaleString("en-US") ?? "—"}
               </td>
             </tr>
           ))}

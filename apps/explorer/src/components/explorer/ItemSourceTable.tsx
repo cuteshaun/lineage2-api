@@ -1,5 +1,5 @@
-import Link from "@/components/Link";
-import type { ItemSourceEntryDto } from "@/lib/api/dto/drops";
+import { npcHref } from "@/lib/href";
+import type { ItemSourceEntryDto } from "@l2api/core/types";
 
 export function ItemSourceTable({
   chronicle,
@@ -37,12 +37,12 @@ export function ItemSourceTable({
               className="border-t border-zinc-100 dark:border-zinc-800"
             >
               <td className="px-3 py-2">
-                <Link
-                  href={`/${chronicle}/npcs/${s.npc.id}`}
+                <a
+                  href={npcHref(chronicle, s.npc.id, s.npc.type)}
                   className="text-zinc-900 hover:underline dark:text-zinc-100"
                 >
                   {s.npc.name}
-                </Link>
+                </a>
               </td>
               <td className="px-3 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
                 {s.npc.type ?? "—"}

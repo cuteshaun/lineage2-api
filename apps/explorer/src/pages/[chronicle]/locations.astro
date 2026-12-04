@@ -1,0 +1,23 @@
+---
+import Page from "@/layouts/Page.astro";
+import { LocationsView } from "@/views/Locations";
+import { apiGet } from "@/lib/api";
+import type { LocationRefDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const locations = await apiGet<LocationRefDto[]>(`/api/${chronicle}/locations`);
+---
+
+<Page
+  title="Locations"
+  description={`${locations.length} Lineage 2 Interlude hunting zones and map locations with recommended levels.`}
+  path={`/${chronicle}/locations`}
+  section="locations"
+>
+  <LocationsView locations={locations} />
+</Page>

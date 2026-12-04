@@ -8,8 +8,10 @@
 #
 # The Starlight docs site (`apps/docs/`) is validated in its own job
 # with a production `astro build`, so broken MDX, links, or Starlight
-# config fail here rather than on the Vercel deploy. Root and docs
-# checks are intentionally separate jobs.
+# config fail here rather than on the Vercel deploy. The static
+# explorer (`apps/explorer/`) builds every page from the API app in its
+# own job; its build fails on broken links or missing page metadata.
+# Root, docs and explorer checks are intentionally separate jobs.
 #
 # `pnpm build:data` does NOT run in CI: it requires a local aCis
 # datapack and (optionally) L2 client DAT files, neither of which
@@ -96,3 +98,32 @@ jobs:
         # fails on broken MDX. `astro check` is not wired up because
         # `@astrojs/check` isn't a dependency of the docs workspace.
         run: pnpm build:docs
+
+  explorer:
+    name: Explorer static build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter @l2api/explorer typecheck
+
+      - name: Astro production build + dist checks
+        # Renders every page in-process from @l2api/api, then
+        # scripts/check-dist.mjs checks links, titles and canonicals.
+        run: pnpm build:explorer

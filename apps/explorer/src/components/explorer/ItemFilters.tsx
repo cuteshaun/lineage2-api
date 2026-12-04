@@ -1,7 +1,4 @@
-"use client";
-
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import type { FormEvent } from "react";
 
 const ITEM_SORT_OPTIONS = [
   { value: "", label: "Default" },
@@ -14,33 +11,30 @@ const ITEM_SORT_OPTIONS = [
 ];
 
 export function ItemFilters({
-  basePath,
+  values,
+  onApply,
   types,
   grades,
 }: {
-  basePath: string;
   types: string[];
   grades: string[];
+  /** Current URL query (the form's initial values). */
+  values: URLSearchParams;
+  /** Receives the new query (non-empty fields, no offset). */
+  onApply: (params: URLSearchParams) => void;
 }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const onSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      const form = new FormData(e.currentTarget);
-      const params = new URLSearchParams();
-      for (const [key, value] of form.entries()) {
-        const v = String(value).trim();
-        if (v) params.set(key, v);
-      }
-      // Always reset offset on filter change.
-      params.delete("offset");
-      const qs = params.toString();
-      router.push(qs ? `${basePath}?${qs}` : basePath);
-    },
-    [basePath, router]
-  );
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const params = new URLSearchParams();
+    for (const [key, value] of form.entries()) {
+      const v = String(value).trim();
+      if (v) params.set(key, v);
+    }
+    // Always reset offset on filter change.
+    params.delete("offset");
+    onApply(params);
+  };
 
   return (
     <form
@@ -51,7 +45,7 @@ export function ItemFilters({
         <input
           name="q"
           type="text"
-          defaultValue={searchParams.get("q") ?? ""}
+          defaultValue={values.get("q") ?? ""}
           placeholder="name contains…"
           className={inputClass}
         />
@@ -59,7 +53,7 @@ export function ItemFilters({
       <Field label="Type">
         <select
           name="type"
-          defaultValue={searchParams.get("type") ?? ""}
+          defaultValue={values.get("type") ?? ""}
           className={inputClass}
         >
           <option value="">any</option>
@@ -73,7 +67,7 @@ export function ItemFilters({
       <Field label="Grade">
         <select
           name="grade"
-          defaultValue={searchParams.get("grade") ?? ""}
+          defaultValue={values.get("grade") ?? ""}
           className={inputClass}
         >
           <option value="">any</option>
@@ -87,7 +81,7 @@ export function ItemFilters({
       <Field label="Sort">
         <select
           name="sort"
-          defaultValue={searchParams.get("sort") ?? ""}
+          defaultValue={values.get("sort") ?? ""}
           className={inputClass}
         >
           {ITEM_SORT_OPTIONS.map((o) => (

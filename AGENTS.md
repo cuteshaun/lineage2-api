@@ -17,13 +17,13 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production as a separate repo.
+- The knowledge base / explorer example is live in production. Its sources now live in `apps/explorer/`; production still deploys from the separate `lineage2-api-explorer` repo until the static Astro explorer replaces it.
 
 Three production-facing surfaces:
 
 1. **API + landing** — this repo (`main`)
 2. **Astro / Starlight docs** — `apps/docs/` in this repo
-3. **Knowledge base / explorer example** — a separate repo, deployed independently
+3. **Knowledge base / explorer example** — `apps/explorer/` (production still deploys from the separate repo until the static Astro explorer ships)
 
 The API remains the source of truth. The landing, docs, and knowledge base are adoption and distribution surfaces; they consume the public API contract, they do not redefine it.
 
@@ -41,30 +41,30 @@ Public API contract is frozen unless a release-blocking issue is found.
 
 ## Repository Layout
 
-### main (this repo)
+A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 
-`main` ships the backend API, the public landing page, and the documentation site.
+| Path | What it is |
+|---|---|
+| `packages/core` (`@l2api/core`) | The single source of truth: dataset access, indexes, DTO mapping, Zod schemas and shared query logic. Entry points: `@l2api/core` (server-only, reads the dataset with `node:fs`), `@l2api/core/query` (browser-safe list semantics), `@l2api/core/types` (types only), `@l2api/core/schemas` (Zod). |
+| `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `pnpm dev:api` serves it locally. |
+| repo root (`src/app`) | The Next.js app deployed today at the API + landing URL: the landing page (`src/app/page.tsx`, `src/app/about/page.tsx`) and `src/app/api/**` route files that re-export the `@l2api/api` handlers. Replaced by Hono + Astro at the Hono cutover. |
+| `apps/docs` | The Astro / Starlight docs site. |
+| `apps/explorer` | Explorer / knowledge-base sources imported from the `lineage2-api-explorer` repo, being ported to a static Astro site. Not built or deployed from here yet. |
+| `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
+| `tests/` | Snapshot, route and Hono app tests for the whole repo (`pnpm test`). |
 
-It is the canonical source for:
+Boundaries:
 
-- data parsing
-- generated JSON output
-- public API routes
-- raw API routes
-- DTO mapping
-- API contract documentation
-- snapshot tests
-- build-time enrichment
-- the public landing page (`src/app/page.tsx`, `src/app/about/page.tsx`)
-- the Starlight docs site (`apps/docs/`)
+- `@l2api/core` never imports `@l2api/api` or any app.
+- Browser code (explorer islands) imports only `@l2api/core/query` and `@l2api/core/types`.
+- The explorer reads data through the API app at build time (`app.request()`); it does not duplicate API logic or call the production API while building.
+- Tools that run outside the repository root set `L2API_ROOT` to it so the dataset resolves (`packages/core/src/chronicle-config.ts`). Production keeps resolving from `process.cwd()`.
 
-`main` is what's deployed at the public API + landing URL and at the docs subdomain.
+Do not add user-facing wiki content, comments, ratings, screenshots, accounts or other community features to any app.
 
-Do not add database-explorer UI, user-facing wiki pages, comments, ratings, screenshots, or community features to this repo. Those belong in the separate knowledge-base / explorer repo described below.
+### Knowledge base / explorer
 
-### Knowledge base / explorer (separate repo)
-
-A reference client and visual sandbox for the public API now lives in **its own deployed repo**, not in this one. The old `ui-explorer` branch has been moved out and is no longer the primary location for explorer work.
+A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it.
 
 The knowledge base / explorer exists to:
 
@@ -198,7 +198,7 @@ The API ships the following domains (v1 release candidate; public API contract i
   - public DTO normalizes whitespace (trim + collapse internal runs);
     raw endpoints surface source spelling
   - a small audit-justified override map (`PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID`
-    in `src/lib/api/dto/location.ts`) applies only to NPC / Monster
+    in `packages/core/src/api/dto/location.ts`) applies only to NPC / Monster
     detail's `primaryLocation?` for verified heuristic failures
     (current entry: NPC 29001 Queen Ant → zone 34 The Ant Nest);
     every other surface uses the unmodified resolver
@@ -250,7 +250,7 @@ Removing or renaming public DTO fields is a breaking change. Prefer adding optio
 
 ## Knowledge Base / Explorer Guidelines
 
-These guidelines apply to the knowledge base / explorer in its separate repo, and to any future API-consuming client built on the public Lineage 2 API.
+These guidelines apply to the knowledge base / explorer (`apps/explorer`), and to any future API-consuming client built on the public Lineage 2 API.
 
 - Keep the client lightweight and API-driven
 - Prefer simple, readable UI over complex app architecture
@@ -267,7 +267,7 @@ A knowledge base or explorer is allowed to be more player-friendly and wiki-like
 
 ## API Changes from External Clients
 
-API changes discovered while building external clients (e.g., the knowledge base / explorer in its separate repo) are allowed when they improve real use cases, but they should remain:
+API changes discovered while building external clients (e.g., the knowledge base / explorer) are allowed when they improve real use cases, but they should remain:
 
 - additive
 - backward-compatible
@@ -337,7 +337,7 @@ If unsure: skim the existing code in the repo first. If the project already uses
 - Do not rely on local datapack files, client DAT files, or external network calls at runtime
 - Successful responses ship the SWR `Cache-Control` header documented
   above; error responses ship `no-store`. Both are set centrally in
-  `src/lib/api/responses.ts` — do not override per route.
+  `apps/api/src/responses.ts` — do not override per route.
 - Per-IP request-rate abuse is handled at the platform layer
   (Vercel Firewall / WAF), not in application code. Live rule:
   `/api/*` is limited to 60 requests / 10 seconds per IP (see
@@ -391,7 +391,7 @@ Before adding UI-only logic:
 - Do not add broad abstractions for hypothetical chronicles
 - Do not make raw endpoints more "friendly" by losing engine-like fidelity
 - Do not let the knowledge base / explorer become the source of truth — the API is the source of truth
-- Do not add explorer-specific or knowledge-base-specific UI/product features (wiki content, comments, ratings, user accounts) to this repo — they belong in the separate explorer / knowledge-base repo
+- Keep explorer / knowledge-base UI in `apps/explorer`, and do not add wiki content, comments, ratings or user accounts to any app
 - Do not cache error responses; `jsonError` must keep `Cache-Control: no-store`
 - Do not introduce app-layer rate limiting (Redis/Upstash/in-memory/middleware counter) by default — platform/WAF is the v1 path
 - Do not grow `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` opportunistically; new entries require audit evidence (anchor distances, proof of resolver mis-match) and a docs link

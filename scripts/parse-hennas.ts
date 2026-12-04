@@ -51,8 +51,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { XMLParser } from "fast-xml-parser";
-import type { Chronicle } from "../src/lib/chronicles";
-import { getChronicleDataConfig } from "../src/lib/chronicle-config";
+import type { Chronicle } from "@l2api/core";
+import { getChronicleDataConfig } from "@l2api/core";
 import { getChronicleSources } from "./chronicle-sources";
 import { decodeVer413 } from "./lib/ver413";
 import {
@@ -64,7 +64,7 @@ import type {
   Henna,
   HennaStatChanges,
   Item,
-} from "../src/lib/types";
+} from "@l2api/core/types";
 
 const parser = new XMLParser({
   ignoreAttributes: false,

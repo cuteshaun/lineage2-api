@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { XMLParser } from "fast-xml-parser";
-import type { Item, ManualFixes } from "../src/lib/types";
-import { getChronicleDataConfig } from "../src/lib/chronicle-config";
-import type { Chronicle } from "../src/lib/chronicles";
+import type { Item, ManualFixes } from "@l2api/core/types";
+import { getChronicleDataConfig } from "@l2api/core";
+import type { Chronicle } from "@l2api/core";
 import { getChronicleSources } from "./chronicle-sources";
 import {
   parseIconMappings,

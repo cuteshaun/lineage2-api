@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { GET as listGet } from "@/app/api/[chronicle]/hennas/route";
-import { GET as detailGet } from "@/app/api/[chronicle]/hennas/[id]/route";
+import { GET as listGet } from "@l2api/api/routes/[chronicle]/hennas/route";
+import { GET as detailGet } from "@l2api/api/routes/[chronicle]/hennas/[id]/route";
 
 /**
  * M8 lockdown:

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { GET } from "@/app/api/[chronicle]/items/route";
+import { GET } from "@l2api/api/routes/[chronicle]/items/route";
 
 /**
  * Locks the `GET /api/[chronicle]/items` list response — the

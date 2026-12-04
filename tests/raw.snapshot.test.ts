@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { GET as rawNpcsListGET } from "@/app/api/[chronicle]/raw/npcs/route";
-import { GET as rawNpcDetailGET } from "@/app/api/[chronicle]/raw/npcs/[id]/route";
-import { GET as rawMonstersListGET } from "@/app/api/[chronicle]/raw/monsters/route";
-import { GET as rawMonsterDetailGET } from "@/app/api/[chronicle]/raw/monsters/[id]/route";
-import { GET as rawMonsterSpawnsGET } from "@/app/api/[chronicle]/raw/monsters/[id]/spawns/route";
+import { GET as rawNpcsListGET } from "@l2api/api/routes/[chronicle]/raw/npcs/route";
+import { GET as rawNpcDetailGET } from "@l2api/api/routes/[chronicle]/raw/npcs/[id]/route";
+import { GET as rawMonstersListGET } from "@l2api/api/routes/[chronicle]/raw/monsters/route";
+import { GET as rawMonsterDetailGET } from "@l2api/api/routes/[chronicle]/raw/monsters/[id]/route";
+import { GET as rawMonsterSpawnsGET } from "@l2api/api/routes/[chronicle]/raw/monsters/[id]/spawns/route";
 
 /**
  * Locks the raw NPC/monster surface — `/api/[chronicle]/raw/...`.

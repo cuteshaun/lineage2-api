@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { GET as droppedGET } from "@/app/api/[chronicle]/items/[id]/dropped-by/route";
-import { GET as spoiledGET } from "@/app/api/[chronicle]/items/[id]/spoiled-by/route";
+import { GET as droppedGET } from "@l2api/api/routes/[chronicle]/items/[id]/dropped-by/route";
+import { GET as spoiledGET } from "@l2api/api/routes/[chronicle]/items/[id]/spoiled-by/route";
 
 /**
  * Locks the public response shape of `dropped-by` and `spoiled-by`

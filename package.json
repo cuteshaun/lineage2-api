@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:api": "pnpm --filter @l2api/api dev",
     "dev:docs": "pnpm --filter ./apps/docs dev",
     "build:docs": "pnpm --filter ./apps/docs build",
     "build": "next build",
@@ -21,6 +22,8 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.5.0",
+    "@l2api/api": "workspace:*",
+    "@l2api/core": "workspace:*",
     "fast-xml-parser": "^5.5.11",
     "next": "16.2.3",
     "react": "19.2.4",

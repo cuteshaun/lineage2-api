@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildShopResponse } from "@/lib/api/dto/shop";
+import { buildShopResponse } from "@l2api/core";
 
 /**
  * Locks the public response shape of `GET /api/[chronicle]/npcs/[id]/shop`.

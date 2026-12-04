@@ -4,7 +4,7 @@ import {
   getRegions,
   resolveRegionForCoordinate,
   resolveRegionForSpawn,
-} from "@/lib/data/indexes";
+} from "@l2api/core";
 
 /**
  * M4 Stage 1 lockdown — verifies the build-time `parse-regions.ts`

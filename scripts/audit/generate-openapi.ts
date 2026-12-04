@@ -44,27 +44,27 @@ import {
   QuestClientJournalEntrySchema,
   QuestRefSchema,
   RegionRefSchema,
-} from "../../src/lib/api/schemas";
+} from "@l2api/core/schemas";
 
-import type { ItemListDto } from "../../src/lib/api/dto/item";
+import type { ItemListDto } from "@l2api/core";
 import type {
   ExchangeOptionDto,
   ItemQuantityDto,
   ShopProductDto,
-} from "../../src/lib/api/dto/item";
-import type { NpcListDto } from "../../src/lib/api/dto/npc";
-import type { QuestListDto } from "../../src/lib/api/dto/quest";
-import type { ClassListDto } from "../../src/lib/api/dto/class";
+} from "@l2api/core";
+import type { NpcListDto } from "@l2api/core";
+import type { QuestListDto } from "@l2api/core";
+import type { ClassListDto } from "@l2api/core";
 import type {
   DropDto,
   ItemSourceEntryDto,
   ItemSourceNpcDto,
   NpcDropsDto,
-} from "../../src/lib/api/dto/drops";
-import type { HennaDetailDto } from "../../src/lib/api/dto/henna";
-import type { ShopResponseDto } from "../../src/lib/api/dto/shop";
-import type { NameCount, NpcTypeSummary } from "../../src/lib/data/indexes";
-import type { Spawn } from "../../src/lib/types";
+} from "@l2api/core";
+import type { HennaDetailDto } from "@l2api/core";
+import type { ShopResponseDto } from "@l2api/core";
+import type { NameCount, NpcTypeSummary } from "@l2api/core";
+import type { Spawn } from "@l2api/core/types";
 
 extendZodWithOpenApi(z);
 

@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { Chronicle } from "../src/lib/chronicles";
+import type { Chronicle } from "@l2api/core";
 
 /**
  * Build-only XML source paths for a chronicle.

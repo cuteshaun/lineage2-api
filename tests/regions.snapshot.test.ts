@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { GET } from "@/app/api/[chronicle]/regions/route";
+import { GET } from "@l2api/api/routes/[chronicle]/regions/route";
 
 /**
  * Locks `GET /api/[chronicle]/regions` — the public catalog of map

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { GET as dropsGET } from "@/app/api/[chronicle]/npcs/[id]/drops/route";
-import { GET as dropsAliasGET } from "@/app/api/[chronicle]/drops/npc/[id]/route";
-import { GET as spawnsGET } from "@/app/api/[chronicle]/npcs/[id]/spawns/route";
+import { GET as dropsGET } from "@l2api/api/routes/[chronicle]/npcs/[id]/drops/route";
+import { GET as dropsAliasGET } from "@l2api/api/routes/[chronicle]/drops/npc/[id]/route";
+import { GET as spawnsGET } from "@l2api/api/routes/[chronicle]/npcs/[id]/spawns/route";
 
 /**
  * Locks `GET /api/[chronicle]/npcs/[id]/drops` (enriched drop

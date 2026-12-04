@@ -18,7 +18,7 @@ import {
   isChronicle,
   SUPPORTED_CHRONICLES,
   type Chronicle,
-} from "../src/lib/chronicles";
+} from "@l2api/core";
 
 function parseChronicleArg(): Chronicle {
   const arg = process.argv.find((a) => a.startsWith("--chronicle="));

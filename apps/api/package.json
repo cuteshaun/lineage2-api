@@ -1,0 +1,21 @@
+{
+  "name": "@l2api/api",
+  "private": true,
+  "description": "The public Lineage 2 API as an importable Hono app",
+  "exports": {
+    ".": "./src/app.ts",
+    "./responses": "./src/responses.ts",
+    "./routes/*": "./src/routes/*.ts"
+  },
+  "scripts": {
+    "dev": "tsx src/node.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@l2api/core": "workspace:*",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0"
+  }
+}

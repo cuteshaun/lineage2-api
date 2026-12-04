@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { getAllQuests, getQuestById } from "@/lib/data/indexes";
-import { toQuestDetailDto, toQuestListDto } from "@/lib/api/dto/quest";
+import { getAllQuests, getQuestById } from "@l2api/core";
+import { toQuestDetailDto, toQuestListDto } from "@l2api/core";
 
 /**
  * Lock the public DTO output for quests — list + 4 representative

@@ -7,9 +7,9 @@ import type {
   NpcSkill,
   PetData,
   PetDataStat,
-} from "../src/lib/types";
-import { getChronicleDataConfig } from "../src/lib/chronicle-config";
-import type { Chronicle } from "../src/lib/chronicles";
+} from "@l2api/core/types";
+import { getChronicleDataConfig } from "@l2api/core";
+import type { Chronicle } from "@l2api/core";
 import { getChronicleSources } from "./chronicle-sources";
 
 // --- XML Parser ---

@@ -19,10 +19,16 @@ curl https://l2api.dev/api/interlude/items/57
 
 Requires Node.js 20+.
 
-Run the API and landing page:
+Run the landing page and API (the Next.js app deployed today):
 ```bash
 pnpm install
-pnpm dev
+pnpm dev            # http://localhost:3000/api/interlude
+```
+
+Run the API on its own (the Hono app):
+
+```bash
+pnpm dev:api        # http://127.0.0.1:8787/api/interlude
 ```
 
 Run the docs site:
@@ -31,11 +37,7 @@ Run the docs site:
 pnpm run dev:docs
 ```
 
-Local API:
-
-```txt
-http://localhost:3000/api/interlude
-```
+Repository layout: `packages/core` (data, DTOs, shared logic), `apps/api` (Hono API), `apps/docs` (Starlight), `apps/explorer` (explorer, being ported to Astro). See `AGENTS.md` for details.
 
 The generated dataset is committed under `data/generated/interlude/`, so a fresh clone can run without a local datapack.
 

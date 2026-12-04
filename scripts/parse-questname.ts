@@ -68,11 +68,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { Chronicle } from "../src/lib/chronicles";
-import { getChronicleDataConfig } from "../src/lib/chronicle-config";
+import type { Chronicle } from "@l2api/core";
+import { getChronicleDataConfig } from "@l2api/core";
 import { getChronicleSources } from "./chronicle-sources";
 import { decodeVer413 } from "./lib/ver413";
-import type { QuestNameRecord, QuestNameStep } from "../src/lib/types";
+import type { QuestNameRecord, QuestNameStep } from "@l2api/core/types";
 
 /**
  * Read an Unreal Engine FCompactIndex (UE2 variable-length signed

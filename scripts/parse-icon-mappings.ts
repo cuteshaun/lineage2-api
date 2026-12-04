@@ -27,9 +27,9 @@
  */
 
 import fs from "node:fs";
-import type { Chronicle } from "../src/lib/chronicles";
+import type { Chronicle } from "@l2api/core";
 import { getChronicleSources } from "./chronicle-sources";
-import type { Item } from "../src/lib/types";
+import type { Item } from "@l2api/core/types";
 import { decodeVer413, scanUtf16Ustrings, type Ustring } from "./lib/ver413";
 
 const ICON_USTRING_RE = /^icon\.[A-Za-z]+_/;

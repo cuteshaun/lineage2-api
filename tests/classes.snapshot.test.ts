@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { toClassDetailDto, toClassListDto } from "@/lib/api/dto/class";
-import { getAllClasses, getClassById } from "@/lib/data/indexes";
+import { toClassDetailDto, toClassListDto } from "@l2api/core";
+import { getAllClasses, getClassById } from "@l2api/core";
 
 /**
  * Lock the public DTO output for classes — list + 3 representative

@@ -1,4 +1,4 @@
-import { isChronicle, type Chronicle } from "../chronicles";
+import { isChronicle, type Chronicle } from "@l2api/core";
 
 export type ParsedRouteParams =
   | { ok: true; chronicle: Chronicle; id: number }

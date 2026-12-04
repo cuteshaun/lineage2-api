@@ -1,14 +1,2 @@
-import { handleNpcDropsRequest } from "@/lib/api/drops";
-import { handleCorsOptions } from "@/lib/api/responses";
-
-// Alias of `/api/[chronicle]/npcs/[id]/drops` — identical response.
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ chronicle: string; id: string }> }
-) {
-  return handleNpcDropsRequest(params);
-}
-
-export async function OPTIONS(): Promise<Response> {
-  return handleCorsOptions();
-}
+// Served by the shared handler; production keeps Next.js until the Hono cutover.
+export { GET, OPTIONS } from "@l2api/api/routes/[chronicle]/drops/npc/[id]/route";

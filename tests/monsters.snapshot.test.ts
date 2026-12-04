@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { GET as listGET } from "@/app/api/[chronicle]/monsters/route";
-import { GET as detailGET } from "@/app/api/[chronicle]/monsters/[id]/route";
-import { GET as monsterDropsGET } from "@/app/api/[chronicle]/monsters/[id]/drops/route";
-import { GET as npcDropsGET } from "@/app/api/[chronicle]/npcs/[id]/drops/route";
+import { GET as listGET } from "@l2api/api/routes/[chronicle]/monsters/route";
+import { GET as detailGET } from "@l2api/api/routes/[chronicle]/monsters/[id]/route";
+import { GET as monsterDropsGET } from "@l2api/api/routes/[chronicle]/monsters/[id]/drops/route";
+import { GET as npcDropsGET } from "@l2api/api/routes/[chronicle]/npcs/[id]/drops/route";
 
 /**
  * Locks `GET /api/[chronicle]/monsters` (cleaned monster list,

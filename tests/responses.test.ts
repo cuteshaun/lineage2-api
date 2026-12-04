@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { GET as itemDetailGET } from "@/app/api/[chronicle]/items/[id]/route";
+import { GET as itemDetailGET } from "@l2api/api/routes/[chronicle]/items/[id]/route";
 import {
   ERROR_CACHE_CONTROL,
   SUCCESS_CACHE_CONTROL,
@@ -9,7 +9,7 @@ import {
   jsonList,
   jsonOk,
   parsePagination,
-} from "@/lib/api/responses";
+} from "@l2api/api/responses";
 
 /**
  * Locks the v1 cache-control contract on the three response helpers

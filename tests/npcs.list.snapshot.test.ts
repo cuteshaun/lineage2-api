@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { GET } from "@/app/api/[chronicle]/npcs/route";
+import { GET } from "@l2api/api/routes/[chronicle]/npcs/route";
 
 /**
  * Locks `GET /api/[chronicle]/npcs` (cleaned NPC list — one record

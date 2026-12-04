@@ -35,8 +35,21 @@ function configFor(chronicle: Chronicle): ChronicleDataConfig {
   }
 }
 
+/**
+ * Tools that run outside the repository root (the Hono dev server, the
+ * explorer's static build) set `L2API_ROOT` to the repository root. Without
+ * it, paths resolve from `process.cwd()` through the literal joins above, which
+ * is what production relies on for file tracing — keep that branch as is.
+ */
 export function getChronicleDataConfig(
   chronicle: Chronicle
 ): ChronicleDataConfig {
+  const root = process.env.L2API_ROOT;
+  if (root) {
+    return {
+      manualFixesPath: path.join(root, "data", "manual-fixes", `${chronicle}.json`),
+      generatedDir: path.join(root, "data", "generated", chronicle),
+    };
+  }
   return configFor(chronicle);
 }

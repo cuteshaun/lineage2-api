@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import type { ArmorSet } from "@/lib/types";
+import type { ArmorSet } from "@l2api/core/types";
 
 /**
  * Lock the parser output for `armor-sets.json` against representative sets.

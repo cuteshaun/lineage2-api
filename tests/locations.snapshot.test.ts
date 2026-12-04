@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { GET } from "@/app/api/[chronicle]/locations/route";
+import { GET } from "@l2api/api/routes/[chronicle]/locations/route";
 import {
   resolveLocationForCoordinate,
   getHuntingZoneById,
-} from "@/lib/data/indexes";
+} from "@l2api/core";
 
 /**
  * M7 Stage 1 lockdown:

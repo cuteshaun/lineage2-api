@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getChronicleDataConfig } from "../src/lib/chronicle-config";
-import type { Chronicle } from "../src/lib/chronicles";
-import type { Spawn } from "../src/lib/types";
+import { getChronicleDataConfig } from "@l2api/core";
+import type { Chronicle } from "@l2api/core";
+import type { Spawn } from "@l2api/core/types";
 import { getChronicleSources } from "./chronicle-sources";
 
 /**

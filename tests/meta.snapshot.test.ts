@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { GET as itemGradesGET } from "@/app/api/[chronicle]/meta/item-grades/route";
-import { GET as itemTypesGET } from "@/app/api/[chronicle]/meta/item-types/route";
-import { GET as npcTypesGET } from "@/app/api/[chronicle]/meta/npc-types/route";
+import { GET as itemGradesGET } from "@l2api/api/routes/[chronicle]/meta/item-grades/route";
+import { GET as itemTypesGET } from "@l2api/api/routes/[chronicle]/meta/item-types/route";
+import { GET as npcTypesGET } from "@l2api/api/routes/[chronicle]/meta/npc-types/route";
 
 /**
  * Locks the three `meta/*` routes used by UI clients to populate

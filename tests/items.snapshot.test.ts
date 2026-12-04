@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { toItemDetailDto } from "@/lib/api/dto/item";
-import { getItemById } from "@/lib/data/indexes";
+import { toItemDetailDto } from "@l2api/core";
+import { getItemById } from "@l2api/core";
 
 /**
  * Representative weapons covering every SA enrichment path. A change to the

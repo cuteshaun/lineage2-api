@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { getRawNpcById } from "@/lib/data/indexes";
-import { toNpcDetailDto } from "@/lib/api/dto/npc";
+import { getRawNpcById } from "@l2api/core";
+import { toNpcDetailDto } from "@l2api/core";
 
 /**
  * Lock `NpcDetailDto` shape, including the M3 quest cross-links

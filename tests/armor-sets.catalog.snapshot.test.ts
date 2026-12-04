@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { getAllArmorSets } from "@/lib/data/indexes";
-import { toArmorSetDetailDto } from "@/lib/api/dto/armor-set";
+import { getAllArmorSets } from "@l2api/core";
+import { toArmorSetDetailDto } from "@l2api/core";
 
 /**
  * Locks the public output of the armor-sets catalog endpoint

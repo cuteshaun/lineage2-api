@@ -21,6 +21,26 @@ import type {
 } from "../types";
 import { loadChronicleDataset } from "./loaders";
 import { buildCleanedNpcs } from "./cleaned-npcs";
+import {
+  ITEM_GRADE_ORDER,
+  MONSTER_NPC_TYPES,
+  MONSTER_NPC_TYPE_MAP,
+  gradeRank,
+  queryItems,
+  queryNpcs,
+  type ItemListOptions,
+  type ListResult,
+  type NpcListOptions,
+} from "../query/list-query";
+export type {
+  ItemListOptions,
+  ItemSortField,
+  ListResult,
+  NpcListOptions,
+  NpcSortField,
+  SortDirection,
+  SortSpec,
+} from "../query/list-query";
 
 /** A single reverse-lookup entry: which NPC drops/spoils a given item. */
 export interface ItemSourceEntry {
@@ -236,46 +256,12 @@ export interface NameCount {
   count: number;
 }
 
-/**
- * NPC types that count as "monsters" for the /monsters endpoint.
- * Derived from the schema survey of aCis Interlude NPC data — these are the
- * `npcType` values that represent killable, lootable, hostile-or-quasi-hostile
- * world entities (not merchants, gatekeepers, etc.).
- */
-export const MONSTER_NPC_TYPES = new Set([
-  "Monster",
-  "RaidBoss",
-  "GrandBoss",
-  "FestivalMonster",
-  "RiftInvader",
-  "PenaltyMonster",
-  "FriendlyMonster",
-  "FeedableBeast",
-  "TamedBeast",
-  "Chest",
-  "HalishaChest",
-]);
+// Monster classification lives in ../query/list-query (browser-safe);
+// re-exported for existing importers.
+export { MONSTER_NPC_TYPES, MONSTER_NPC_TYPE_MAP };
 
-/** Lowercase monster npcType → canonical form, for case-insensitive validation. */
-export const MONSTER_NPC_TYPE_MAP: Map<string, string> = new Map(
-  [...MONSTER_NPC_TYPES].map((t) => [t.toLowerCase(), t])
-);
-
-/**
- * Lineage-grade rank order. Used by both the `/meta/item-grades` listing and
- * `/items?sort=grade`, so the two stay in lockstep. Unknown grades sort after
- * the known ones (alphabetically among themselves) — see `gradeRank()`.
- */
-export const ITEM_GRADE_ORDER = ["none", "d", "c", "b", "a", "s"] as const;
-
-const GRADE_RANK = new Map<string, number>(
-  ITEM_GRADE_ORDER.map((g, i) => [g, i])
-);
-
-/** Returns the rank of a grade, or `Infinity` if it's not a known grade. */
-export function gradeRank(grade: string): number {
-  return GRADE_RANK.get(grade) ?? Number.POSITIVE_INFINITY;
-}
+// Grade ordering lives in ../query/list-query; re-exported for existing importers.
+export { ITEM_GRADE_ORDER, gradeRank };
 
 const indexCache = new Map<Chronicle, ChronicleIndexes>();
 
@@ -954,189 +940,20 @@ export function getItemSpoiledBy(
 }
 
 // --- List queries ---
+//
+// Filter / sort / paginate semantics live in ../query/list-query (pure and
+// browser-safe) so the static explorer runs exactly the same code over the
+// list DTO rows it ships as search indexes.
 
-export interface ListResult<T> {
-  data: T[];
-  total: number;
-}
-
-export type SortDirection = "asc" | "desc";
-
-export type ItemSortField = "id" | "name" | "grade";
-export type NpcSortField = "id" | "name" | "level";
-
-export interface SortSpec<F extends string> {
-  field: F;
-  direction: SortDirection;
-}
-
-export interface ItemListOptions {
-  limit: number;
-  offset: number;
-  q?: string | null;
-  type?: string | null;
-  grade?: string | null;
-  sort?: SortSpec<ItemSortField> | null;
-}
-
-export interface NpcListOptions {
-  limit: number;
-  offset: number;
-  q?: string | null;
-  levelMin?: number | null;
-  levelMax?: number | null;
-  /** Canonical (PascalCase) npcType. Validation must happen at the route layer. */
-  npcType?: string | null;
-  sort?: SortSpec<NpcSortField> | null;
-}
-
-const ASCII = (a: string, b: string) =>
-  a.toLowerCase().localeCompare(b.toLowerCase());
-
-/**
- * Stable comparator for `Item.level`-style nullable numerics. `null` always
- * sorts last regardless of direction so that pagination stays predictable.
- */
-function compareNullableNumber(
-  a: number | null,
-  b: number | null,
-  direction: SortDirection
-): number {
-  if (a === null && b === null) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return direction === "asc" ? a - b : b - a;
-}
-
-// When the primary sort key is equal, fall back to `id` ascending so that
-// pagination is deterministic across repeated requests. The tie-breaker is
-// always ascending regardless of the primary sort direction — that way two
-// rows that tie sort identically whether the user asked for `asc` or `desc`,
-// which matches the convention used by Postgres `ORDER BY x DESC, id ASC`.
-function itemComparator(
-  spec: SortSpec<ItemSortField>
-): (a: Item, b: Item) => number {
-  const sign = spec.direction === "asc" ? 1 : -1;
-  switch (spec.field) {
-    case "id":
-      return (a, b) => sign * (a.id - b.id);
-    case "name":
-      return (a, b) => {
-        const cmp = ASCII(a.name, b.name);
-        if (cmp !== 0) return sign * cmp;
-        return a.id - b.id;
-      };
-    case "grade":
-      return (a, b) => {
-        const cmp = gradeRank(a.grade) - gradeRank(b.grade);
-        if (cmp !== 0) return sign * cmp;
-        // Tie-break unknown grades alphabetically, then by id for stability.
-        const tieGrade = a.grade.localeCompare(b.grade);
-        if (tieGrade !== 0) return sign * tieGrade;
-        return a.id - b.id;
-      };
-  }
-}
-
-function npcComparator(
-  spec: SortSpec<NpcSortField>
-): (a: Npc, b: Npc) => number {
-  const sign = spec.direction === "asc" ? 1 : -1;
-  switch (spec.field) {
-    case "id":
-      return (a, b) => sign * (a.id - b.id);
-    case "name":
-      return (a, b) => {
-        const cmp = ASCII(a.name, b.name);
-        if (cmp !== 0) return sign * cmp;
-        return a.id - b.id;
-      };
-    case "level":
-      return (a, b) => {
-        const cmp = compareNullableNumber(a.level, b.level, spec.direction);
-        if (cmp !== 0) return cmp;
-        return a.id - b.id;
-      };
-  }
-}
-
-function paginate<T>(arr: T[], limit: number, offset: number): T[] {
-  return arr.slice(offset, offset + limit);
-}
-
-function matchesQuery(name: string, q: string): boolean {
-  return name.toLowerCase().includes(q);
+function listNpcsFrom(source: Npc[], options: NpcListOptions): ListResult<Npc> {
+  return queryNpcs(source, options);
 }
 
 export function getItems(
   chronicle: Chronicle,
   options: ItemListOptions
 ): ListResult<Item> {
-  const all = getChronicleIndexes(chronicle).publicItems;
-  const q = options.q?.trim().toLowerCase() || null;
-  const type = options.type?.trim().toLowerCase() || null;
-  const grade = options.grade?.trim().toLowerCase() || null;
-
-  const filtered =
-    q || type || grade
-      ? all.filter((i) => {
-          if (q && !matchesQuery(i.name, q)) return false;
-          if (type && i.type !== type) return false;
-          if (grade && i.grade !== grade) return false;
-          return true;
-        })
-      : all;
-
-  // Apply sort: filter → sort → paginate. Slice before sort so we never
-  // mutate the cached `items` array.
-  const sorted = options.sort
-    ? [...filtered].sort(itemComparator(options.sort))
-    : filtered;
-
-  return {
-    data: paginate(sorted, options.limit, options.offset),
-    total: sorted.length,
-  };
-}
-
-function filterNpcs(
-  source: Npc[],
-  q: string | null,
-  levelMin: number | null,
-  levelMax: number | null,
-  npcType: string | null
-): Npc[] {
-  if (!q && levelMin === null && levelMax === null && !npcType) return source;
-  return source.filter((n) => {
-    if (q && !matchesQuery(n.name, q)) return false;
-    if (levelMin !== null && (n.level === null || n.level < levelMin))
-      return false;
-    if (levelMax !== null && (n.level === null || n.level > levelMax))
-      return false;
-    if (npcType && n.npcType !== npcType) return false;
-    return true;
-  });
-}
-
-function listNpcsFrom(
-  source: Npc[],
-  options: NpcListOptions
-): ListResult<Npc> {
-  const q = options.q?.trim().toLowerCase() || null;
-  const filtered = filterNpcs(
-    source,
-    q,
-    options.levelMin ?? null,
-    options.levelMax ?? null,
-    options.npcType ?? null
-  );
-  const sorted = options.sort
-    ? [...filtered].sort(npcComparator(options.sort))
-    : filtered;
-  return {
-    data: paginate(sorted, options.limit, options.offset),
-    total: sorted.length,
-  };
+  return queryItems(getChronicleIndexes(chronicle).publicItems, options);
 }
 
 /** Cleaned NPC list — one entry per unique name. Default for `/api/.../npcs`. */

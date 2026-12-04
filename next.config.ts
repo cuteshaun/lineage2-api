@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Workspace packages ship TypeScript source; Next compiles them.
+  transpilePackages: ["@l2api/api", "@l2api/core"],
   async headers() {
     const iconHeaders = {
       source: "/icons/:path*",

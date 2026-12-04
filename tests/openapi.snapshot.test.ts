@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { GET } from "@/app/api/openapi.json/route";
+import { GET } from "@l2api/api/routes/openapi.json/route";
 
 /**
  * Smoke tests for `GET /api/openapi.json` — confirms the route serves

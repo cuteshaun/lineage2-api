@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { getBuyListsByNpcId } from "@/lib/data/indexes";
+import { getBuyListsByNpcId } from "@l2api/core";
 
 /**
  * Lock the parsed buyList records (raw, not DTO-resolved) for one

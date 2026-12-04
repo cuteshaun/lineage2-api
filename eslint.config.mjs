@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Astro docs app artifacts:
     "apps/docs/**",
+    // Explorer sources awaiting the Astro port (Phase 3):
+    "apps/explorer/**",
   ]),
 ]);
 

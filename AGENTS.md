@@ -18,7 +18,7 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
 - The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/`. It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
-- One Vercel deployment (project `lineage2-api`, built from the repository root on every push to `main`) serves all of them on l2api.dev: the landing at `/`, the API at `/api/*`, the docs at `/docs/*`, the explorer at `/explorer/{chronicle}/*`. `docs.l2api.dev` and `explorer.l2api.dev` redirect there permanently once their domains are moved to that project (the Phase 5 cutover, `docs/migration/phase-5.md`); until then their old Vercel projects (`lineage2-api-docs`, `lineage2-api-explorer`) keep serving their last deployments and skip every new build.
+- One Vercel deployment (project `lineage2-api`, built from the repository root on every push to `main`) serves all of them on l2api.dev: the landing at `/`, the API at `/api/*`, the docs at `/docs/*`, the explorer at `/explorer/{chronicle}/*`. `docs.l2api.dev` and `explorer.l2api.dev` belong to the same project and redirect every old URL permanently to `/docs` and `/explorer` (Phase 5, `docs/migration/phase-5.md`). The old Vercel projects (`lineage2-api-docs`, `lineage2-api-explorer`) have no custom domain and skip every build; they are deleted in Phase 6 once approved.
 
 Three production-facing surfaces, one deployment:
 
@@ -382,6 +382,7 @@ Before adding UI-only logic:
 - Do not let the knowledge base / explorer become the source of truth — the API is the source of truth
 - Keep explorer / knowledge-base UI in `apps/explorer`, and do not add wiki content, comments, ratings or user accounts to any app
 - Do not cache error responses; `jsonError` must keep `Cache-Control: no-store`
+- Keep the permanent redirects from `docs.l2api.dev` and `explorer.l2api.dev` (`LEGACY_HOST_ROUTES` in `scripts/build-site.mjs`) indefinitely
 - Do not introduce app-layer rate limiting (Redis/Upstash/in-memory/middleware counter) by default — platform/WAF is the v1 path
 - Do not grow `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` opportunistically; new entries require audit evidence (anchor distances, proof of resolver mis-match) and a docs link
 

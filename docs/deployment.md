@@ -1,12 +1,15 @@
 # Deployment record
 
-The API, landing page, and docs site are live in production on
-Vercel. This file is the written record of the platform-level
-protections and the operational invariants every deploy must keep.
+The landing page, the API, the docs (`/docs`) and the explorer
+(`/explorer`) are live in production on Vercel as one deployment of
+the `lineage2-api` project; `docs.l2api.dev` and `explorer.l2api.dev`
+redirect to them (`docs/migration/phase-5.md`). This file is the
+written record of the platform-level protections and the operational
+invariants every deploy must keep.
 
 ## API protection
 
-### Live WAF configuration (verified 2026-06-10)
+### Live WAF configuration (verified 2026-12-04)
 
 Rate limiting is enforced at the platform layer (Vercel Firewall),
 not in application code:

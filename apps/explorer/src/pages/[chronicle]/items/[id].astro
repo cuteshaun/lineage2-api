@@ -1,0 +1,84 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ItemDetailView } from "@/views/ItemDetail";
+import { SourceTable } from "@/islands/SourceTable";
+import { apiFetch, apiGet, apiGetList } from "@/lib/api";
+import { SOURCE_PAGE_SIZE, sharedNames, sourcesUrl } from "@/lib/site";
+import { count, list } from "@/lib/seo";
+import type { HennaDetailDto, ItemDetailDto, ItemSourceEntryDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE, itemPageIds } = await import("@/lib/site");
+  return itemPageIds.map((id) => ({ params: { chronicle: CHRONICLE, id: String(id) } }));
+}
+
+const { chronicle, id } = Astro.params;
+const api = `/api/${chronicle}/items/${id}`;
+const item = await apiGet<ItemDetailDto>(api);
+const droppedBy = await apiGetList<ItemSourceEntryDto>(`${api}/dropped-by?limit=${SOURCE_PAGE_SIZE}`);
+const spoiledBy = await apiGetList<ItemSourceEntryDto>(`${api}/spoiled-by?limit=${SOURCE_PAGE_SIZE}`);
+
+// Dye items show how many classes may engrave their symbol. A 404 means
+// the cross-linked henna record is absent: the count is then omitted.
+let hennaAllowedCount: number | null = null;
+if (item.henna) {
+  const henna = await apiFetch<HennaDetailDto>(`/api/${chronicle}/hennas/${item.henna.symbolId}`);
+  if (henna.ok) hennaAllowedCount = henna.data.allowedClasses.length;
+}
+
+const droppedByUrl = sourcesUrl(item.id, "dropped-by");
+const spoiledByUrl = sourcesUrl(item.id, "spoiled-by");
+
+const kind = item.type === "weapon" ? "weapon" : item.type === "armor" ? "armor" : "item";
+const grade = item.grade === "none" ? "" : `${item.grade.toUpperCase()}-grade `;
+const facts = list([
+  droppedBy.meta.total > 0 && `dropped by ${count(droppedBy.meta.total, "NPC")}`,
+  spoiledBy.meta.total > 0 && `spoiled from ${count(spoiledBy.meta.total, "monster")}`,
+  (item.soldBy?.length ?? 0) > 0 && `sold by ${count(item.soldBy!.length, "merchant")}`,
+  item.crafting && `recipe for ${item.crafting.productName}`,
+  (item.craftedBy?.length ?? 0) > 0 && "crafting recipe",
+]);
+const description = `${item.name}: ${grade}${kind} in Lineage 2 Interlude. Stats${facts ? `, ${facts}` : ""}.`;
+const name = sharedNames.items.has(item.name) ? `${item.name} (#${item.id})` : item.name;
+---
+
+<Page title={`${name} — ${grade}${kind[0].toUpperCase()}${kind.slice(1)}`} description={description} path={`/${chronicle}/items/${id}`} section="items">
+  <ItemDetailView
+    chronicle={chronicle}
+    item={item}
+    droppedBy={droppedBy.data}
+    droppedByTotal={droppedBy.meta.total}
+    spoiledBy={spoiledBy.data}
+    spoiledByTotal={spoiledBy.meta.total}
+    hennaAllowedCount={hennaAllowedCount}
+  >
+    {
+      droppedByUrl && (
+        <SourceTable
+          slot="droppedBySources"
+          client:visible
+          chronicle={chronicle}
+          initialSources={droppedBy.data}
+          total={droppedBy.meta.total}
+          pageSize={SOURCE_PAGE_SIZE}
+          sourcesUrl={droppedByUrl}
+          emptyMessage="No NPCs drop this item."
+        />
+      )
+    }
+    {
+      spoiledByUrl && (
+        <SourceTable
+          slot="spoiledBySources"
+          client:visible
+          chronicle={chronicle}
+          initialSources={spoiledBy.data}
+          total={spoiledBy.meta.total}
+          pageSize={SOURCE_PAGE_SIZE}
+          sourcesUrl={spoiledByUrl}
+          emptyMessage="No NPCs spoil this item."
+        />
+      )
+    }
+  </ItemDetailView>
+</Page>

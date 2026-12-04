@@ -1,0 +1,24 @@
+---
+import Page from "@/layouts/Page.astro";
+import { HennaCatalogView } from "@/views/Hennas";
+import { apiGet } from "@/lib/api";
+import type { ClassDetailDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE, classRows } = await import("@/lib/site");
+  return classRows.map((c) => ({ params: { chronicle: CHRONICLE, classId: String(c.id) } }));
+}
+
+const { chronicle, classId } = Astro.params;
+const cls = await apiGet<ClassDetailDto>(`/api/${chronicle}/classes/${classId}`);
+const hennas = cls.allowedHennas ?? [];
+---
+
+<Page
+  title={`Hennas for ${cls.name}`}
+  description={`The ${hennas.length} henna symbols a ${cls.name} can engrave in Lineage 2 Interlude, grouped by stat, with engrave prices and dyes.`}
+  path={`/${chronicle}/hennas/class/${classId}`}
+  section="hennas"
+>
+  <HennaCatalogView chronicle={chronicle} hennas={hennas} forClass={{ id: cls.id, name: cls.name }} />
+</Page>

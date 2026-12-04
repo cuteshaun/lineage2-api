@@ -1,0 +1,23 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ArmorSetsView } from "@/views/ArmorSets";
+import { apiGet } from "@/lib/api";
+import type { ArmorSetDetailDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const sets = await apiGet<ArmorSetDetailDto[]>(`/api/${chronicle}/armor-sets`);
+---
+
+<Page
+  title="Armor Sets"
+  description={`All ${sets.length} Lineage 2 Interlude armor sets: pieces, set bonuses, shield and +6 enchant bonuses.`}
+  path={`/${chronicle}/armor-sets`}
+  section="armor-sets"
+>
+  <ArmorSetsView chronicle={chronicle} sets={sets} />
+</Page>

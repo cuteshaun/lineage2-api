@@ -1,0 +1,32 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ListSearch, PAGE_SIZE } from "@/islands/ListSearch";
+import { apiGet } from "@/lib/api";
+import { npcRows, searchIndexes } from "@/lib/site";
+import type { NpcTypeSummary } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const npcTypes = await apiGet<NpcTypeSummary[]>(`/api/${chronicle}/meta/npc-types`);
+---
+
+<Page
+  title="NPCs"
+  description={`Search ${npcRows.length.toLocaleString("en-US")} Lineage 2 Interlude NPCs and monsters by name, type and level: merchants, gatekeepers, quest NPCs, raid bosses and more.`}
+  path={`/${chronicle}/npcs`}
+  section="npcs"
+>
+  <ListSearch
+    client:load
+    entity="npcs"
+    chronicle={chronicle}
+    indexUrl={searchIndexes.npcs.url}
+    initialRows={npcRows.slice(0, PAGE_SIZE)}
+    total={npcRows.length}
+    types={npcTypes.map((t) => t.name)}
+  />
+</Page>

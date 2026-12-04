@@ -1,0 +1,33 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ListSearch, PAGE_SIZE } from "@/islands/ListSearch";
+import { apiGet } from "@/lib/api";
+import { itemRows, searchIndexes } from "@/lib/site";
+import type { NameCount } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const names = async (path: string) => (await apiGet<NameCount[]>(`/api/${chronicle}/meta/${path}`)).map((t) => t.name);
+---
+
+<Page
+  title="Items"
+  description={`Search ${itemRows.length.toLocaleString("en-US")} Lineage 2 Interlude items: weapons, armor and consumables by name, type and grade, with stats and drop sources.`}
+  path={`/${chronicle}/items`}
+  section="items"
+>
+  <ListSearch
+    client:load
+    entity="items"
+    chronicle={chronicle}
+    indexUrl={searchIndexes.items.url}
+    initialRows={itemRows.slice(0, PAGE_SIZE)}
+    total={itemRows.length}
+    types={await names("item-types")}
+    grades={await names("item-grades")}
+  />
+</Page>

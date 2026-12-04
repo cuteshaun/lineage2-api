@@ -1,8 +1,5 @@
-"use client";
-
-import { useState } from "react";
 import { SpawnMap } from "./SpawnMap";
-import type { EnrichedSpawnDto } from "@/lib/api/dto/spawn";
+import type { EnrichedSpawnDto } from "@l2api/core/types";
 
 function formatRespawn(spawns: EnrichedSpawnDto[]): string {
   const delays = [...new Set(spawns.map((s) => s.respawnDelay))];
@@ -51,15 +48,14 @@ function formatRefBreakdown(
   }
   if (counts.size === 0) return "—";
   const sorted = [...counts.values()].sort((a, b) =>
-    b.count - a.count || a.name.localeCompare(b.name)
+    b.count - a.count || a.name.localeCompare(b.name, "en-US")
   );
   if (sorted.length === 1) return sorted[0].name;
   return sorted.map((r) => `${r.name} (${r.count})`).join(", ");
 }
 
+/** Static: the map toggle is a native <details>, no JavaScript. */
 export function SpawnSummary({ spawns }: { spawns: EnrichedSpawnDto[] }) {
-  const [mapOpen, setMapOpen] = useState(false);
-
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-mono text-xs">
@@ -83,15 +79,15 @@ export function SpawnSummary({ spawns }: { spawns: EnrichedSpawnDto[] }) {
         </dd>
       </dl>
 
-      <button
-        type="button"
-        onClick={() => setMapOpen(!mapOpen)}
-        className="inline-flex w-fit items-center gap-1.5 rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-      >
-        {mapOpen ? "Hide map" : "Show on map"}
-      </button>
-
-      {mapOpen && <SpawnMap spawns={spawns} />}
+      <details className="group">
+        <summary className="inline-flex w-fit cursor-pointer list-none items-center gap-1.5 rounded border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">Show on map</span>
+          <span className="hidden group-open:inline">Hide map</span>
+        </summary>
+        <div className="mt-4">
+          <SpawnMap spawns={spawns} />
+        </div>
+      </details>
     </div>
   );
 }

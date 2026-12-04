@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import { ItemIcon } from "@/components/explorer/ItemIcon";
-import type { ExchangeOptionDto, ItemQuantityDto, NpcRefDto } from "@/lib/api/dto/item";
+import type { ExchangeOptionDto, ItemQuantityDto, NpcRefDto } from "@l2api/core/types";
 
 /**
  * Compact card for one multisell exchange entry. Layout:
@@ -92,7 +92,7 @@ function ItemRow({
         </span>
         <span className="text-zinc-500 dark:text-zinc-400">
           {" "}
-          × {item.count.toLocaleString()}
+          × {item.count.toLocaleString("en-US")}
         </span>
         {isCurrent && (
           <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-400">

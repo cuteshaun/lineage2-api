@@ -17,13 +17,13 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production. Its sources now live in `apps/explorer/`; production still deploys from the separate `lineage2-api-explorer` repo until the static Astro explorer replaces it.
+- The knowledge base / explorer example is live in production. It is now a fully static Astro site in `apps/explorer/`; production still deploys the Next.js version from the separate `lineage2-api-explorer` repo until its Vercel project is switched to this repo.
 
 Three production-facing surfaces:
 
 1. **API + landing** — this repo (`main`)
 2. **Astro / Starlight docs** — `apps/docs/` in this repo
-3. **Knowledge base / explorer example** — `apps/explorer/` (production still deploys from the separate repo until the static Astro explorer ships)
+3. **Knowledge base / explorer example** — `apps/explorer/` (production still deploys from the separate repo until the Vercel project is switched)
 
 The API remains the source of truth. The landing, docs, and knowledge base are adoption and distribution surfaces; they consume the public API contract, they do not redefine it.
 
@@ -49,7 +49,7 @@ A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 | `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `pnpm dev:api` serves it locally. |
 | repo root (`src/app`) | The Next.js app deployed today at the API + landing URL: the landing page (`src/app/page.tsx`, `src/app/about/page.tsx`) and `src/app/api/**` route files that re-export the `@l2api/api` handlers. Replaced by Hono + Astro at the Hono cutover. |
 | `apps/docs` | The Astro / Starlight docs site. |
-| `apps/explorer` | Explorer / knowledge-base sources imported from the `lineage2-api-explorer` repo, being ported to a static Astro site. Not built or deployed from here yet. |
+| `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. `vercel.json` is generated (`pnpm --filter @l2api/explorer gen:vercel`). |
 | `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
 | `tests/` | Snapshot, route and Hono app tests for the whole repo (`pnpm test`). |
 
@@ -57,7 +57,7 @@ Boundaries:
 
 - `@l2api/core` never imports `@l2api/api` or any app.
 - Browser code (explorer islands) imports only `@l2api/core/query` and `@l2api/core/types`.
-- The explorer reads data through the API app at build time (`app.request()`); it does not duplicate API logic or call the production API while building.
+- The explorer reads data through the API app at build time (`app.request()`); it does not duplicate API logic or call the production API while building. At runtime it calls no API at all: list search and "Show more" read static JSON built from the same responses.
 - Tools that run outside the repository root set `L2API_ROOT` to it so the dataset resolves (`packages/core/src/chronicle-config.ts`). Production keeps resolving from `process.cwd()`.
 
 Do not add user-facing wiki content, comments, ratings, screenshots, accounts or other community features to any app.
@@ -498,4 +498,4 @@ Build a clean, trustworthy, developer-friendly Lineage 2 API that is also useful
 
 The API is the product. Landing, docs, and the knowledge-base example are distribution and adoption surfaces.
 
-This repo (`main`) ships the API, the public landing page, and the documentation site. The knowledge base / explorer is a separate deployed client repo that consumes this API.
+This repo (`main`) ships the API, the public landing page, the documentation site, and the static knowledge base / explorer, which consumes this API.

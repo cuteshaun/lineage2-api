@@ -1,0 +1,32 @@
+---
+import Page from "@/layouts/Page.astro";
+import { HennaSymbolView } from "@/views/Hennas";
+import { apiGet } from "@/lib/api";
+import { classRows } from "@/lib/site";
+import type { HennaDetailDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE, hennaRows } = await import("@/lib/site");
+  return hennaRows.map((h) => ({ params: { chronicle: CHRONICLE, symbolId: String(h.symbolId) } }));
+}
+
+const { chronicle, symbolId } = Astro.params;
+const henna = await apiGet<HennaDetailDto>(`/api/${chronicle}/hennas/${symbolId}`);
+const allowed = new Set(henna.allowedClasses.map((c) => c.id));
+const unavailable = classRows
+  .filter((c) => !allowed.has(c.id))
+  .map((c) => ({ id: c.id, name: c.name, professionLevel: c.professionLevel }))
+  .sort((a, b) => a.id - b.id);
+const name = henna.displayName ?? `Symbol #${henna.symbolId}`;
+// Several symbols share a name ("Symbol of Strength"): the stat label tells them apart.
+const title = henna.displayName && henna.shortLabel ? `${name} (${henna.shortLabel})` : name;
+---
+
+<Page
+  title={`${title} — Henna`}
+  description={`${name} (symbol #${henna.symbolId}) in Lineage 2 Interlude: stat changes, engrave price, dye item and which of the ${classRows.length} classes can use it.`}
+  path={`/${chronicle}/hennas/${symbolId}`}
+  section="hennas"
+>
+  <HennaSymbolView chronicle={chronicle} henna={henna} unavailable={unavailable} />
+</Page>

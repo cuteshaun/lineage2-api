@@ -1,6 +1,5 @@
 import Link from "@/components/Link";
-import type { Chronicle } from "@/lib/chronicles";
-import type { DropDto } from "@/lib/api/dto/drops";
+import type { Chronicle, DropDto } from "@l2api/core/types";
 
 const typeLabel: Record<DropDto["type"], string> = {
   spoil: "spoil",

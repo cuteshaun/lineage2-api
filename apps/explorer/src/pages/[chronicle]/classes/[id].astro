@@ -1,0 +1,25 @@
+---
+import Page from "@/layouts/Page.astro";
+import { ClassDetailView } from "@/views/ClassDetail";
+import { apiGet } from "@/lib/api";
+import { classRows } from "@/lib/site";
+import { count } from "@/lib/seo";
+import type { ClassDetailDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE, classRows } = await import("@/lib/site");
+  return classRows.map((c) => ({ params: { chronicle: CHRONICLE, id: String(c.id) } }));
+}
+
+const { chronicle, id } = Astro.params;
+const cls = await apiGet<ClassDetailDto>(`/api/${chronicle}/classes/${id}`);
+---
+
+<Page
+  title={`${cls.name} — ${cls.race} ${cls.type} Class`}
+  description={`${cls.name}, ${cls.race} ${cls.type.toLowerCase()} class in Lineage 2 Interlude: ${count(cls.skills.length, "skill")} by level with SP costs and spellbooks, class progression and available hennas.`}
+  path={`/${chronicle}/classes/${id}`}
+  section="classes"
+>
+  <ClassDetailView chronicle={chronicle} cls={cls} classes={classRows} />
+</Page>

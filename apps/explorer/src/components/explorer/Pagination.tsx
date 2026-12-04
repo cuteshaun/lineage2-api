@@ -1,8 +1,9 @@
+import type { MouseEvent } from "react";
 import Link from "@/components/Link";
 
 /**
- * Link-based pagination — uses <Link> with preserved query params rather
- * than client-side state. Safe to render in a server component.
+ * Link-based pagination with preserved query params. The links work without
+ * JavaScript; `onNavigate` lets a client island page in place instead.
  */
 export function Pagination({
   basePath,
@@ -10,12 +11,14 @@ export function Pagination({
   total,
   limit,
   offset,
+  onNavigate,
 }: {
   basePath: string;
   searchParams: Record<string, string | string[] | undefined>;
   total: number;
   limit: number;
   offset: number;
+  onNavigate?: (offset: number) => void;
 }) {
   const page = Math.floor(offset / limit) + 1;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -40,18 +43,26 @@ export function Pagination({
   const nextOffset = offset + limit;
   const hasPrev = offset > 0;
   const hasNext = nextOffset < total;
+  const onClick = (to: number) =>
+    onNavigate &&
+    ((e: MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      onNavigate(to);
+    });
 
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       <div className="text-zinc-600 dark:text-zinc-400">
         {total === 0
           ? "No results"
-          : `Page ${page} of ${totalPages} · ${total.toLocaleString()} results`}
+          : `Page ${page} of ${totalPages} · ${total.toLocaleString("en-US")} results`}
       </div>
       <div className="flex gap-2">
         {hasPrev ? (
           <Link
             href={buildHref(prevOffset)}
+            onClick={onClick(prevOffset)}
             className="rounded border border-zinc-300 bg-white px-3 py-1 text-zinc-900 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600"
           >
             ← Prev
@@ -64,6 +75,7 @@ export function Pagination({
         {hasNext ? (
           <Link
             href={buildHref(nextOffset)}
+            onClick={onClick(nextOffset)}
             className="rounded border border-zinc-300 bg-white px-3 py-1 text-zinc-900 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600"
           >
             Next →

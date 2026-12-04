@@ -1,0 +1,29 @@
+---
+import Page from "@/layouts/Page.astro";
+import { QuestDetailView } from "@/views/QuestDetail";
+import { apiGet } from "@/lib/api";
+import { list } from "@/lib/seo";
+import { sharedNames } from "@/lib/site";
+import type { QuestDetailDto } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE, questRows } = await import("@/lib/site");
+  return questRows.map((q) => ({ params: { chronicle: CHRONICLE, id: String(q.id) } }));
+}
+
+const { chronicle, id } = Astro.params;
+const q = await apiGet<QuestDetailDto>(`/api/${chronicle}/quests/${id}`);
+const start = q.startNpcs[0]?.name;
+const description = `${q.name}: Lineage 2 Interlude quest${q.levelMin != null ? ` from level ${q.levelMin}` : ""}${
+  start ? `, starts at ${start}` : ""
+}. ${list([
+  (q.clientJournalEntries?.length ?? 0) > 0 && "Quest log",
+  "requirements",
+  "related NPCs and monsters",
+  "rewards",
+]).replace(/^./, (c) => c.toUpperCase())}.`;
+---
+
+<Page title={`${sharedNames.quests.has(q.name) ? `${q.name} (#${q.id})` : q.name} — Quest`} description={description} path={`/${chronicle}/quests/${id}`} section="quests">
+  <QuestDetailView chronicle={chronicle} quest={q} />
+</Page>

@@ -1,0 +1,37 @@
+---
+import Page from "@/layouts/Page.astro";
+import { OverviewView } from "@/views/Overview";
+import { apiGet, apiGetList } from "@/lib/api";
+import type { NameCount, NpcTypeSummary } from "@l2api/core/types";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("@/lib/site");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params;
+const api = `/api/${chronicle}`;
+const total = async (path: string) => (await apiGetList(`${api}/${path}?limit=1`)).meta.total;
+const itemTypes = await apiGet<NameCount[]>(`${api}/meta/item-types`);
+const npcTypes = await apiGet<NpcTypeSummary[]>(`${api}/meta/npc-types`);
+const sum = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0);
+const counts = {
+  items: sum(itemTypes),
+  npcs: sum(npcTypes),
+  monsters: sum(npcTypes.filter((t) => t.isMonster)),
+  quests: await total("quests"),
+  classes: await total("classes"),
+  armorSets: await total("armor-sets"),
+  hennas: await total("hennas"),
+  locations: await total("locations"),
+};
+---
+
+<Page
+  title="Interlude Knowledge Base"
+  description="Browse Lineage 2 Interlude game data: items, NPCs, monsters, drops, quests, classes, armor sets, hennas and locations. Built on the public Lineage 2 API."
+  path={`/${chronicle}`}
+  overview
+>
+  <OverviewView chronicle={chronicle} counts={counts} />
+</Page>

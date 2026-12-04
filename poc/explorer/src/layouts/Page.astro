@@ -1,0 +1,47 @@
+---
+/**
+ * Static explorer page shell: unique title/description, canonical URL on
+ * the target domain (https://l2api.dev/explorer/...), Open Graph basics.
+ * The island bootstrap is a tiny script that only loads React when the
+ * page contains a nested island marker.
+ */
+import "../../legacy/app/globals.css";
+import "../styles/fonts.css";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string; // e.g. "/interlude/items/57" (without base)
+  noindex?: boolean;
+}
+
+const { title, description, path, noindex = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const canonical = new URL(`${base}${path}`, Astro.site).href;
+const fullTitle = `${title} — Lineage 2 Interlude Explorer`;
+---
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lineage 2 API" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content="https://l2api.dev/landing-icons/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+  </head>
+  <body class="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <slot />
+    <script>
+      import "../shims/hydrate.ts";
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+---
+import Page from "../../layouts/Page.astro";
+import Render from "../../lib/Render";
+import { renderLegacyPage } from "../../lib/legacy";
+import LegacyPage from "../../../legacy/app/[chronicle]/armor-sets/page";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("../../lib/build-data");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params as { chronicle: string };
+const el = await renderLegacyPage(LegacyPage, { chronicle });
+---
+<Page title={"Armor sets"} description={"Lineage 2 Interlude armor sets: pieces, set bonuses, shield and +6 enchant bonuses."} path={`/${chronicle}/armor-sets`}>
+  <Render el={el} />
+</Page>

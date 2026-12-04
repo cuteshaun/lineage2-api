@@ -1,0 +1,27 @@
+---
+import Page from "../../../layouts/Page.astro";
+import Render from "../../../lib/Render";
+import { renderLegacyPage } from "../../../lib/legacy";
+import { byId } from "../../../lib/build-data";
+import Redirect from "../../../layouts/Redirect.astro";
+import LegacyPage from "../../../../legacy/app/[chronicle]/monsters/[id]/page";
+
+export async function getStaticPaths() {
+  const { pages, CHRONICLE } = await import("../../../lib/build-data");
+  const { redirects, includeRedirectStubs } = await import("../../../lib/build-data");
+  const stubs = includeRedirectStubs
+    ? [...redirects.monsters].map(([id, to]) => ({ params: { chronicle: CHRONICLE, id: String(id) }, props: { redirectTo: to } }))
+    : [];
+  return [...pages.monsters.map((id) => ({ params: { chronicle: CHRONICLE, id: String(id) }, props: {} })), ...stubs];
+}
+
+const { chronicle, id } = Astro.params as { chronicle: string; id: string };
+const redirectTo = (Astro.props as { redirectTo?: string }).redirectTo;
+const row = byId.monsters.get(Number(id))!;
+const el = redirectTo ? null : await renderLegacyPage(LegacyPage, { chronicle, id });
+---
+{redirectTo ? <Redirect to={redirectTo} /> : (
+<Page title={`${row.name} — Monsters`} description={`${row.name}${row.level != null ? `, level ${row.level}` : ""} ${row.npcType ?? "monster"} in Lineage 2 Interlude: drops, spoils, spawn locations and stats.`} path={`/${chronicle}/monsters/${id}`}>
+  <Render el={el} />
+</Page>
+)}

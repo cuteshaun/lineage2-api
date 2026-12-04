@@ -1,0 +1,19 @@
+---
+import Page from "../../../layouts/Page.astro";
+import Render from "../../../lib/Render";
+import { renderLegacyPage } from "../../../lib/legacy";
+import { byId } from "../../../lib/build-data";
+import LegacyPage from "../../../../legacy/app/[chronicle]/quests/[id]/page";
+
+export async function getStaticPaths() {
+  const { pages, CHRONICLE } = await import("../../../lib/build-data");
+  return pages.quests.map((id) => ({ params: { chronicle: CHRONICLE, id: String(id) } }));
+}
+
+const { chronicle, id } = Astro.params as { chronicle: string; id: string };
+const row = byId.quests.get(Number(id))!;
+const el = await renderLegacyPage(LegacyPage, { chronicle, id });
+---
+<Page title={`${row.name} — Quests`} description={`${row.name}${row.levelMin != null ? ` (level ${row.levelMin}+)` : ""} — Lineage 2 Interlude quest: start NPC, quest items, rewards and journal.`} path={`/${chronicle}/quests/${id}`}>
+  <Render el={el} />
+</Page>

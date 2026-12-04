@@ -1,0 +1,3 @@
+source: lineage2-api-explorer@2dd8869 (migration/phase-0)
+PoC edits to the snapshot: ItemSourceTable links monsters to their canonical /monsters/{id} URL using npc.type.
+PoC edits to the snapshot: NpcsTable links monster rows of the NPC list to /monsters/{id}.

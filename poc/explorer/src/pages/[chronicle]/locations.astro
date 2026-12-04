@@ -1,0 +1,17 @@
+---
+import Page from "../../layouts/Page.astro";
+import Render from "../../lib/Render";
+import { renderLegacyPage } from "../../lib/legacy";
+import LegacyPage from "../../../legacy/app/[chronicle]/locations/page";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("../../lib/build-data");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params as { chronicle: string };
+const el = await renderLegacyPage(LegacyPage, { chronicle });
+---
+<Page title={"Hunting zones"} description={"Lineage 2 Interlude hunting zones and their recommended levels."} path={`/${chronicle}/locations`}>
+  <Render el={el} />
+</Page>

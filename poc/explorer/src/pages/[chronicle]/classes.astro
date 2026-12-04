@@ -1,0 +1,17 @@
+---
+import Page from "../../layouts/Page.astro";
+import Render from "../../lib/Render";
+import { renderLegacyPage } from "../../lib/legacy";
+import LegacyPage from "../../../legacy/app/[chronicle]/classes/page";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("../../lib/build-data");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params as { chronicle: string };
+const el = await renderLegacyPage(LegacyPage, { chronicle });
+---
+<Page title={"Classes"} description={"All Lineage 2 Interlude classes and class transfers, with skill trees."} path={`/${chronicle}/classes`}>
+  <Render el={el} />
+</Page>

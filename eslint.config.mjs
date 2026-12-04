@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Astro docs app artifacts:
     "apps/**",
+    "poc/**",
   ]),
 ]);
 

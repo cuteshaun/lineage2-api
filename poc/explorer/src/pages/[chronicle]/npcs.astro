@@ -1,0 +1,38 @@
+---
+import Page from "../../layouts/Page.astro";
+import ChronicleShell from "../../components/ChronicleShell.astro";
+import { ListSearch, PAGE_SIZE } from "../../islands/ListSearch";
+import { itemRows, npcRows, monsterRows, searchIndexes } from "../../lib/build-data";
+import { apiGet } from "../../shims/api-client";
+
+export async function getStaticPaths() {
+  const { CHRONICLE } = await import("../../lib/build-data");
+  return [{ params: { chronicle: CHRONICLE } }];
+}
+
+const { chronicle } = Astro.params as { chronicle: string };
+const entity = "npcs" as "items" | "npcs" | "monsters";
+const rows = { items: itemRows, npcs: npcRows, monsters: monsterRows }[entity];
+const names = async (path: string) => (await apiGet<{ data: { name: string; isMonster?: boolean }[] }>(path)).data;
+const itemTypes = entity === "items" ? (await names(`/api/${chronicle}/meta/item-types`)).map((t) => t.name.toLowerCase()) : undefined;
+const itemGrades = entity === "items" ? (await names(`/api/${chronicle}/meta/item-grades`)).map((g) => g.name.toLowerCase()) : undefined;
+const npcTypes = entity === "items" ? undefined : (await names(`/api/${chronicle}/meta/npc-types`)).filter((t) => entity === "npcs" || t.isMonster).map((t) => t.name);
+---
+<Page title="NPCs" description="Search Lineage 2 Interlude NPCs by name, level and type." path={`/${chronicle}/${entity}`}>
+  <ChronicleShell chronicle={chronicle} pathname={`/${chronicle}/${entity}`}>
+    <div class="flex flex-col gap-6">
+      <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">NPCs</h1>
+      <ListSearch
+        client:idle
+        entity={entity}
+        chronicle={chronicle}
+        indexUrl={searchIndexes[entity].url}
+        initialRows={rows.slice(0, PAGE_SIZE)}
+        total={rows.length}
+        itemTypes={itemTypes}
+        itemGrades={itemGrades}
+        npcTypes={npcTypes}
+      />
+    </div>
+  </ChronicleShell>
+</Page>

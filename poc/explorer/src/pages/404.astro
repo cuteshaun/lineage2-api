@@ -1,0 +1,10 @@
+---
+import Page from "../layouts/Page.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Page title="Page not found" description="This explorer page does not exist." path="/404" noindex>
+  <main class="mx-auto max-w-xl px-6 py-24 text-center">
+    <h1 class="text-2xl font-semibold">Page not found</h1>
+    <p class="mt-4"><a class="underline" href={`${base}/interlude`}>Browse the Interlude database</a></p>
+  </main>
+</Page>

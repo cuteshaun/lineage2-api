@@ -1,0 +1,14 @@
+/* Self-hosted font (content-hashed by Vite, safe to cache as immutable).
+   Jersey 25 (the display font, previously from next/font/google) is left to
+   the fallback stack in this PoC. */
+@font-face {
+  font-family: "Departure Mono";
+  src: url("../assets/fonts/DepartureMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --font-departure-mono: "Departure Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-jersey-25: "Jersey 25", ui-sans-serif, system-ui, sans-serif;
+}

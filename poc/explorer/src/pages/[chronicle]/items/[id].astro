@@ -1,0 +1,19 @@
+---
+import Page from "../../../layouts/Page.astro";
+import Render from "../../../lib/Render";
+import { renderLegacyPage } from "../../../lib/legacy";
+import { byId } from "../../../lib/build-data";
+import LegacyPage from "../../../../legacy/app/[chronicle]/items/[id]/page";
+
+export async function getStaticPaths() {
+  const { pages, CHRONICLE } = await import("../../../lib/build-data");
+  return pages.items.map((id) => ({ params: { chronicle: CHRONICLE, id: String(id) } }));
+}
+
+const { chronicle, id } = Astro.params as { chronicle: string; id: string };
+const row = byId.items.get(Number(id))!;
+const el = await renderLegacyPage(LegacyPage, { chronicle, id });
+---
+<Page title={`${row.name} — Items`} description={`${row.name} (item #${id}, ${row.type}${row.grade !== "none" ? `, ${row.grade.toUpperCase()}-grade` : ""}) in Lineage 2 Interlude: stats, drop and spoil sources, crafting, shops and related quests.`} path={`/${chronicle}/items/${id}`}>
+  <Render el={el} />
+</Page>

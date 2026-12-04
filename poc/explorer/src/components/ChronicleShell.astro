@@ -1,0 +1,17 @@
+---
+/** Same structure as legacy/app/[chronicle]/layout.tsx, for pages that host Astro islands. */
+import { ChronicleNav } from "../../legacy/components/explorer/ChronicleNav";
+interface Props { chronicle: string; pathname: string }
+const { chronicle, pathname } = Astro.props;
+globalThis.__l2Pathname = pathname;
+---
+<div class="flex min-h-screen flex-col bg-zinc-50 dark:bg-black">
+  <ChronicleNav chronicle={chronicle} />
+  <main class="mx-auto w-full max-w-6xl flex-1 px-6 py-8 mt-5"><slot /></main>
+  <footer class="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black">
+    <div class="mx-auto flex max-w-6xl flex-col items-center gap-2 px-6 py-4 text-sm text-zinc-500 sm:flex-row sm:justify-between dark:text-zinc-400">
+      <span class="font-mono tracking-widest">© 2026 Built by <a href="https://tsapko.me/">cuteshaun</a></span>
+      <span>Not affiliated with NCSoft.</span>
+    </div>
+  </footer>
+</div>

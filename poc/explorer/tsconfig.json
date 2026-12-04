@@ -1,0 +1,21 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "baseUrl": ".",
+    "paths": {
+      "next/link": ["./src/shims/next-link.tsx"],
+      "next/navigation": ["./src/shims/next-navigation.ts"],
+      "next/image": ["./src/shims/next-image.tsx"],
+      "@/components/Link": ["./src/shims/next-link.tsx"],
+      "@/components/explorer/*": ["./legacy/components/explorer/*"],
+      "@/lib/api/client": ["./src/shims/api-client.ts"],
+      "@/lib/world-map": ["./legacy/lib/world-map.ts"],
+      "@/interlude-big-map.png": ["./legacy/interlude-big-map.webp"],
+      "@/*": ["../../src/*"]
+    }
+  },
+  "include": ["src", "legacy", ".astro/types.d.ts"],
+  "exclude": ["dist"]
+}

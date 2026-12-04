@@ -8,7 +8,7 @@
     "build": "astro build && node scripts/check-dist.mjs",
     "preview": "astro preview",
     "typecheck": "astro sync && tsc --noEmit",
-    "gen:vercel": "tsx scripts/vercel-config.ts"
+    "gen:routes": "tsx scripts/routes.ts"
   },
   "dependencies": {
     "@astrojs/react": "5.0.7",

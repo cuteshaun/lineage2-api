@@ -4,15 +4,12 @@
 # committed to the repo as the source-of-truth artefact the API
 # serves. CI therefore runs the full check matrix on every PR:
 # lint, typecheck (runtime + build-time parsers), unit tests +
-# snapshots, OpenAPI drift gate, and the l2api.dev site build (static
-# landing + the API as one Vercel function, smoke-tested after assembly).
-#
-# The Starlight docs site (`apps/docs/`) is validated in its own job
-# with a production `astro build`, so broken MDX, links, or Starlight
-# config fail here rather than on the Vercel deploy. The static
-# explorer (`apps/explorer/`) builds every page from the API app in its
-# own job; its build fails on broken links or missing page metadata.
-# Root, docs and explorer checks are intentionally separate jobs.
+# snapshots, OpenAPI drift gate, and the l2api.dev site build: the
+# landing, the Starlight docs (/docs), the static explorer (/explorer,
+# every page rendered from the API app in-process) and the API as one
+# Vercel function. The build fails on broken links, canonical URLs or
+# sitemaps anywhere on the assembled site, on broken MDX, and when the
+# function's smoke test fails.
 #
 # `pnpm build:data` does NOT run in CI: it requires a local aCis
 # datapack and (optionally) L2 client DAT files, neither of which
@@ -73,63 +70,11 @@ jobs:
       - name: Typecheck (landing)
         run: pnpm --filter @l2api/web typecheck
 
-      - name: Site build (landing + API function)
-        # Builds apps/web and the API bundle, assembles the Build Output API
-        # tree and smoke-tests the function from its own directory.
-        run: pnpm build:site
-
-  docs:
-    name: Docs site build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Astro production build
-        # `astro build` type-checks frontmatter/content collections and
-        # fails on broken MDX. `astro check` is not wired up because
-        # `@astrojs/check` isn't a dependency of the docs workspace.
-        run: pnpm build:docs
-
-  explorer:
-    name: Explorer static build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
+      - name: Typecheck (explorer)
         run: pnpm --filter @l2api/explorer typecheck
 
-      - name: Astro production build + dist checks
-        # Renders every page in-process from @l2api/api, then
-        # scripts/check-dist.mjs checks links, titles and canonicals.
-        run: pnpm build:explorer
+      - name: Site build (landing + docs + explorer + API function)
+        # Builds the four apps, assembles the Build Output API tree, checks
+        # the static site and smoke-tests the function from its own directory.
+        run: pnpm build:site
+

@@ -23,7 +23,7 @@ import type {
  *                                  class-restriction details.
  *
  * The former `?classId=` / `?symbolId=` URLs redirect to these pages
- * (vercel.json).
+ * (a script on the /hennas page).
  *
  * The 9 trailing Greater II tier symbols (172–180) carry mechanics
  * only — `displayName/iconFile/shortLabel` are honestly null. They

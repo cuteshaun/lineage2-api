@@ -8,7 +8,7 @@ import { npcLabel, sharedNames } from "@/lib/site";
 import type { EnrichedSpawnDto, NpcDetailDto, NpcDropsDto, ShopResponseDto } from "@l2api/core/types";
 
 // Non-monster NPCs, plus redirect stubs for merged alias ids. Monsters live
-// under /monsters; /npcs/{monster id} is a platform redirect (vercel.json).
+// under /monsters; /npcs/{monster id} is a platform redirect (routes.json).
 export async function getStaticPaths() {
   const { CHRONICLE, nonMonsterNpcRows, aliasRedirects } = await import("@/lib/site");
   return [

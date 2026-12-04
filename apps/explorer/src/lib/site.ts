@@ -95,7 +95,7 @@ globalThis.__l2CanonicalPath = (path: string) => {
 
 /**
  * Alias URLs → canonical paths, served as static redirect stubs.
- * `/npcs/{canonical monster id}` is a platform redirect instead (vercel.json).
+ * `/npcs/{canonical monster id}` is a platform redirect instead (routes.json).
  */
 export const aliasRedirects = {
   npcs: new Map([...npcAliases.keys()].map((id) => [id, canonicalNpcPath(id)])),

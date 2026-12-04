@@ -1,39 +1,100 @@
 #!/usr/bin/env node
 /**
- * Assembles the l2api.dev deployment as Build Output API v3
+ * Assembles all of l2api.dev as one Build Output API v3 deployment
  * (https://vercel.com/docs/build-output-api), which Vercel deploys as-is:
  *
  *   .vercel/output/
- *     static/              landing (apps/web/dist) and game icons (public/icons)
+ *     static/              landing (apps/web/dist)
+ *       docs/              docs (apps/docs/dist, built with base /docs)
+ *       explorer/          explorer (apps/explorer/dist, built with base /explorer)
+ *       icons/             game icons (public/icons): one set for the API,
+ *                          the landing and the explorer
  *     functions/api.func/  the API: one bundle (apps/api/dist/vercel.mjs)
  *                          plus the dataset it reads at runtime
- *     config.json          routing: clean URLs, no trailing slash, cache
- *                          headers, the /api rewrite, the 404 page
+ *     config.json          routing: redirects from the retired docs. and
+ *                          explorer. subdomains, clean URLs, no trailing
+ *                          slash, cache headers, the explorer's redirects,
+ *                          the /api rewrite, each app's 404 page
  *
- * Runs after the landing and the API bundle are built: `pnpm build:site`.
- * Routes are compiled by @vercel/routing-utils, the code `vercel build`
- * uses for vercel.json rules. Finally the assembled function is started
- * from its own directory, as on the platform, and must answer correctly.
+ * Runs after the four apps are built: `pnpm build:site`. Routes are compiled
+ * by @vercel/routing-utils, the code `vercel build` uses for vercel.json
+ * rules. Then the static tree is checked as the routing serves it
+ * (scripts/check-site.mjs), and the assembled function is started from its
+ * own directory, as on the platform, and must answer correctly, including
+ * for every API URL the pages link to.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { getTransformedRoutes } from "@vercel/routing-utils";
+import { checkSite } from "./check-site.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
+const SITE = "https://l2api.dev";
 const IMMUTABLE = "public, max-age=31536000, immutable";
 // Game icons keep stable names: one day in the browser, a week of
 // stale-while-revalidate, never `immutable`.
 const ICON_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
 
+/** Apps served under a path; each is built with that path as its Astro `base`. */
+const MOUNTS = [
+  { base: "/docs", dist: "apps/docs/dist" },
+  { base: "/explorer", dist: "apps/explorer/dist" },
+];
+/** Each app's 404 page (not explorer/interlude/items/404.html: item 404 is a page). */
+export const NOT_FOUND_PAGES = ["404.html", ...MOUNTS.map(({ base }) => `${base.slice(1)}/404.html`)];
+
+function legacyHost(name, rules) {
+  return rules.map(([src, location]) => ({
+    src,
+    has: [{ type: "host", value: `${name}\\.l2api\\.dev` }],
+    headers: { Location: location },
+    status: 308,
+  }));
+}
+
+/**
+ * The subdomains the docs and the explorer used to be served from. Once their
+ * domains are added to this project, every old URL answers with one permanent
+ * redirect to its l2api.dev address; Vercel keeps the query string. Old docs
+ * URLs end with a slash (/endpoints/), the new ones don't. Inert until then.
+ */
+export const LEGACY_HOST_ROUTES = [
+  ...legacyHost("explorer", [
+    // The old Next.js explorer also answered for the API and the game icons.
+    ["^/api(/.*)?$", `${SITE}/api$1`],
+    ["^/icons(/.*)?$", `${SITE}/icons$1`],
+    ["^/?$", `${SITE}/explorer`],
+    ["^/(.+?)/?$", `${SITE}/explorer/$1`],
+  ]),
+  ...legacyHost("docs", [
+    ["^/?$", `${SITE}/docs`],
+    ["^/(.+?)/?$", `${SITE}/docs/$1`],
+  ]),
+];
+
+/** The explorer's own rules (apps/explorer/routes.json), moved under its base. */
+function explorerRules(base) {
+  const rules = JSON.parse(fs.readFileSync(path.join(repo, "apps/explorer/routes.json"), "utf8"));
+  const at = (p) => (p === "/" ? base : `${base}${p}`);
+  return {
+    redirects: rules.redirects.map((r) => ({ ...r, source: at(r.source), destination: at(r.destination) })),
+    headers: rules.headers.map((h) => ({ ...h, source: at(h.source) })),
+  };
+}
+
 /** Routes for config.json. Previews also get `X-Robots-Tag: noindex`. */
 export function siteRoutes({ production }) {
+  const explorer = explorerRules("/explorer");
   const { routes, error } = getTransformedRoutes({
     cleanUrls: true,
     trailingSlash: false,
+    redirects: explorer.redirects,
     headers: [
       { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      { source: "/docs/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      ...explorer.headers,
       { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
       ...(production ? [] : [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }]),
     ],
@@ -41,28 +102,41 @@ export function siteRoutes({ production }) {
     rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
   });
   if (error) throw new Error(`routing: ${error.message}`);
-  // After a filesystem miss: unknown API paths are the function's business
-  // (JSON 404); every other path gets the 404 page with a 404 status, served
-  // by its file name (Astro's Vercel adapter routes its 404 page the same way).
-  return [...routes, { src: "^/api(/.*)?$", status: 404 }, { src: "^/.*$", dest: "/404.html", status: 404 }];
+  return [
+    // Before anything else, so an old URL needs only one redirect.
+    ...LEGACY_HOST_ROUTES,
+    ...routes,
+    // After a filesystem miss: unknown API paths are the function's business
+    // (JSON 404); any other path gets its app's 404 page with a 404 status,
+    // served by its file name (Astro's Vercel adapter routes 404 pages the
+    // same way).
+    { src: "^/api(/.*)?$", status: 404 },
+    ...MOUNTS.map(({ base }) => ({ src: `^${base}(?:/.*)?$`, dest: `${base}/404.html`, status: 404 })),
+    { src: "^/.*$", dest: "/404.html", status: 404 },
+  ];
 }
 
 /**
- * cleanUrls: every page.html is served at /page. 404.html keeps its name:
- * the 404 route serves it as a file, and Vercel's own not-found fallback
- * looks for /404.html too (renamed to /404, unknown paths got Vercel's
- * plain-text NOT_FOUND).
+ * cleanUrls: every page.html is served at /page, and a nested index.html at
+ * its directory (/docs, /docs/endpoints). Each app's 404 page keeps its
+ * name: the 404 routes serve them as files, and Vercel's own not-found
+ * fallback looks for /404.html too (renamed to /404, unknown paths got
+ * Vercel's plain-text NOT_FOUND).
  */
 export function cleanUrlOverrides(htmlFiles) {
   const overrides = {};
   for (const rel of htmlFiles) {
-    if (rel === "404.html") continue;
-    overrides[rel] = { path: rel.slice(0, -".html".length) };
+    if (NOT_FOUND_PAGES.includes(rel)) continue;
+    const page = rel.slice(0, -".html".length);
+    overrides[rel] = { path: page.endsWith("/index") ? page.slice(0, -"/index".length) : page };
   }
   return overrides;
 }
 
-/** The function's own checks, run with its directory as the working directory. */
+/**
+ * The function's own checks, run with its directory as the working directory.
+ * L2_API_LINKS lists the API URLs the pages link to; each must answer 200.
+ */
 const SMOKE_TEST = `
 const { handle } = await import("./index.mjs");
 const get = async (url) => {
@@ -80,8 +154,10 @@ const checks = [
 ];
 const failed = [];
 for (const [name, url, ok] of checks) if (!ok(await get(url))) failed.push(name);
+const links = JSON.parse(process.env.L2_API_LINKS ?? "[]");
+for (const url of links) if ((await get(url)).status !== 200) failed.push("linked " + url);
 if (failed.length) { console.error("function smoke test failed: " + failed.join(", ")); process.exit(1); }
-console.log("function smoke test: " + checks.length + " checks OK");
+console.log("function smoke test: " + checks.length + " checks OK, " + links.length + " linked API URLs answer 200");
 `;
 
 function need(rel) {
@@ -89,6 +165,9 @@ function need(rel) {
   if (!fs.existsSync(p)) throw new Error(`missing ${rel}: run \`pnpm build:site\``);
   return p;
 }
+
+// Local builds on macOS leave .DS_Store files in public/ directories.
+const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (src) => path.basename(src) !== ".DS_Store" });
 
 function sizeOf(dir) {
   let files = 0;
@@ -108,8 +187,9 @@ function main() {
 
   // Static files: served by the CDN, never by the function.
   const staticDir = path.join(out, "static");
-  fs.cpSync(need("apps/web/dist"), staticDir, { recursive: true });
-  fs.cpSync(need("public/icons"), path.join(staticDir, "icons"), { recursive: true });
+  copy(need("apps/web/dist"), staticDir);
+  for (const { base, dist } of MOUNTS) copy(need(dist), path.join(staticDir, base));
+  copy(need("public/icons"), path.join(staticDir, "icons"));
 
   // The function. The dataset sits next to the bundle: at runtime the
   // function's directory is the working directory, so @l2api/core finds
@@ -131,14 +211,21 @@ function main() {
   const routes = siteRoutes({ production: process.env.VERCEL_ENV === "production" });
   fs.writeFileSync(path.join(out, "config.json"), `${JSON.stringify({ version: 3, routes, overrides }, null, 2)}\n`);
 
-  execFileSync(process.execPath, ["--input-type=module", "-e", SMOKE_TEST], { cwd: fn, stdio: "inherit" });
+  const site = checkSite(staticDir, overrides, MOUNTS.map((m) => m.base), NOT_FOUND_PAGES);
+  execFileSync(process.execPath, ["--input-type=module", "-e", SMOKE_TEST], {
+    cwd: fn,
+    stdio: "inherit",
+    env: { ...process.env, L2_API_LINKS: JSON.stringify(site.apiLinks) },
+  });
 
   console.log(
     [
       `site: .vercel/output (${process.env.VERCEL_ENV ?? "local"} build)`,
       `  static:   ${sizeOf(staticDir)}`,
+      ...["", ...MOUNTS.map((m) => m.base)].map((b) => `    ${(b || "/").padEnd(10)}${site.pages.get(b)} pages`),
       `  function: ${sizeOf(fn)}`,
       `  routes:   ${routes.length}, clean-URL overrides: ${Object.keys(overrides).length}`,
+      `  checked:  ${site.links} links and assets, ${site.sitemapUrls} sitemap URLs`,
     ].join("\n")
   );
 }

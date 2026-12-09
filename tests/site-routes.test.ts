@@ -153,6 +153,18 @@ describe("site routes", () => {
   it("leaves l2api.dev itself out of the subdomain redirects", () => {
     expect(resolve(prod, "/", "l2api.dev")).toMatchObject({ kind: "static", file: "/index" });
     expect(resolve(prod, "/", "lineage2-abc123-cuteshauns-projects.vercel.app")).toMatchObject({ kind: "static", file: "/index" });
+    expect(resolve(prod, "/", "lineage2-api-git-main-cuteshauns-projects.vercel.app")).toMatchObject({ kind: "static", file: "/index" });
+  });
+
+  it("redirects pages on lineage2-api.vercel.app to l2api.dev and keeps serving the API there", () => {
+    const alias = (path: string) => resolve(prod, path, "lineage2-api.vercel.app");
+    const moved = (location: string) => ({ kind: "redirect", status: 308, location });
+    expect(alias("/")).toEqual(moved("https://l2api.dev/"));
+    expect(alias("/about")).toEqual(moved("https://l2api.dev/about"));
+    expect(alias("/docs/endpoints")).toEqual(moved("https://l2api.dev/docs/endpoints"));
+    expect(alias("/explorer/interlude/items/57")).toEqual(moved("https://l2api.dev/explorer/interlude/items/57"));
+    expect(alias("/api")).toMatchObject({ kind: "function", dest: "/api?__l2path=" });
+    expect(alias("/api/interlude/items/57")).toMatchObject({ kind: "function", dest: "/api?__l2path=interlude/items/57" });
   });
 
   it("gives every page but the 404 pages a clean URL, nested index pages their directory", () => {

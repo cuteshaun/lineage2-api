@@ -8,7 +8,7 @@ The architecture is chronicle-aware and designed to support additional chronicle
 
 The project is unofficial and not affiliated with NCSoft.
 
-The API, landing page, and documentation site are deployed in production on Vercel.
+The API, landing page, documentation site and knowledge base / explorer are deployed in production on Vercel, as one deployment on l2api.dev.
 
 ---
 
@@ -17,8 +17,8 @@ The API, landing page, and documentation site are deployed in production on Verc
 - The API is live in production.
 - The landing page is live in production.
 - The documentation site (Astro / Starlight) is live in production.
-- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/`. It runs no functions. The old `lineage2-api-explorer` repo is no longer deployed and is kept until Phase 6.
-- One Vercel deployment (project `lineage2-api`, built from the repository root on every push to `main`) serves all of them on l2api.dev: the landing at `/`, the API at `/api/*`, the docs at `/docs/*`, the explorer at `/explorer/{chronicle}/*`. `docs.l2api.dev` and `explorer.l2api.dev` redirect there permanently once their domains are moved to that project (the Phase 5 cutover, `docs/migration/phase-5.md`); until then their old Vercel projects (`lineage2-api-docs`, `lineage2-api-explorer`) keep serving their last deployments and skip every new build.
+- The knowledge base / explorer example is live in production as a fully static Astro site built from `apps/explorer/`. It runs no functions. The old `lineage2-api-explorer` repository is archived.
+- One Vercel deployment (project `lineage2-api`, built from the repository root on every push to `main`) serves all of them on l2api.dev: the landing at `/`, the API at `/api/*`, the docs at `/docs/*`, the explorer at `/explorer/{chronicle}/*`. `docs.l2api.dev` and `explorer.l2api.dev` belong to the same project and redirect every old URL permanently to `/docs` and `/explorer` (Phase 5, `docs/migration/phase-5.md`). It is the only Vercel project of the site; `docs/deployment.md` records its configuration.
 
 Three production-facing surfaces, one deployment:
 
@@ -34,7 +34,7 @@ Public API contract is frozen unless a release-blocking issue is found.
 
 - Desktop design for the public-facing surfaces is mostly done.
 - Mobile design is not finished.
-- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `sitemap.xml`). One `robots.txt` covers the domain and lists a sitemap per app; every canonical URL is on l2api.dev. Remaining work is polish.
+- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `sitemap.xml`). One `robots.txt` covers the domain and lists a sitemap per app; every canonical URL is on l2api.dev. The final technical SEO audit and the Google Search Console setup are planned in `docs/migration/phase-7.md`.
 - Documentation covers endpoints, query parameters, and `fetch` examples (`apps/docs`); still wants more real-world recipes.
 - Analytics (Umami) is installed on the landing (`apps/web/src/layouts/Base.astro`).
 
@@ -50,8 +50,8 @@ A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 | `apps/api` (`@l2api/api`) | The public API as an importable Hono app (`src/app.ts`), its route handlers (`src/routes/**`) and HTTP helpers (`src/responses.ts`). `src/vercel.ts` is the Vercel function entry, bundled by `scripts/bundle.mjs`. `pnpm dev:api` serves it locally. |
 | `apps/web` (`@l2api/web`) | The l2api.dev landing (`/`, `/about`, 404, `sitemap.xml`) and the `robots.txt` of the whole domain: static Astro pages, no client JavaScript besides analytics. Its images are converted to WebP losslessly at build time and verified pixel-identical (`scripts/check-images.mjs`); keep them lossless. |
 | repo root | `vercel.json` and `scripts/build-site.mjs` build the l2api.dev deployment (Build Output API): the landing, the docs under `/docs`, the explorer under `/explorer` and the shared game icons (`public/icons`) as static files, the API as one Vercel function with the dataset. `build-site.mjs` also holds the routing, including the permanent redirects from the old `docs.` and `explorer.` subdomains; `scripts/check-site.mjs` checks the assembled site (links, canonical URLs, each app's 404 page, sitemaps). `pnpm build:site` builds and checks it locally. |
-| `apps/docs` | The Astro / Starlight docs site, built with `base: "/docs"`; links inside MDX content carry the `/docs` prefix themselves. Its `vercel.json` only makes the retired `lineage2-api-docs` project skip builds. |
-| `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. Built with `base: "/explorer"`; its routing rules are generated into `routes.json` (`pnpm --filter @l2api/explorer gen:routes`) and mounted under `/explorer` by `scripts/build-site.mjs`. Its `vercel.json` only makes the retired `lineage2-api-explorer` project skip builds. |
+| `apps/docs` | The Astro / Starlight docs site, built with `base: "/docs"`; links inside MDX content carry the `/docs` prefix themselves. |
+| `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. Built with `base: "/explorer"`; its routing rules are generated into `routes.json` (`pnpm --filter @l2api/explorer gen:routes`) and mounted under `/explorer` by `scripts/build-site.mjs`. |
 | `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
 | `tests/` | Snapshot, route and Hono app tests for the whole repo (`pnpm test`). |
 
@@ -66,7 +66,7 @@ Do not add user-facing wiki content, comments, ratings, screenshots, accounts or
 
 ### Knowledge base / explorer
 
-A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo are superseded by it. URLs are chronicle-aware (`/explorer/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
+A reference client and visual sandbox for the public API, in `apps/explorer/`. The old `ui-explorer` branch and the separate `lineage2-api-explorer` repo (archived) are superseded by it. URLs are chronicle-aware (`/explorer/interlude/...`), mirroring the API's `/api/{chronicle}/...`; keep it that way.
 
 The knowledge base / explorer exists to:
 
@@ -382,6 +382,7 @@ Before adding UI-only logic:
 - Do not let the knowledge base / explorer become the source of truth — the API is the source of truth
 - Keep explorer / knowledge-base UI in `apps/explorer`, and do not add wiki content, comments, ratings or user accounts to any app
 - Do not cache error responses; `jsonError` must keep `Cache-Control: no-store`
+- Keep the permanent redirects from `docs.l2api.dev` and `explorer.l2api.dev` (`LEGACY_HOST_ROUTES` in `scripts/build-site.mjs`) indefinitely
 - Do not introduce app-layer rate limiting (Redis/Upstash/in-memory/middleware counter) by default — platform/WAF is the v1 path
 - Do not grow `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` opportunistically; new entries require audit evidence (anchor distances, proof of resolver mis-match) and a docs link
 
@@ -454,24 +455,17 @@ Focus: help Lineage 2 developers and server communities discover the API.
 - Treat this as distribution, documentation, and product storytelling.
 - Do not add community features, accounts, comments, ratings, moderation, or user-generated content to the API repo.
 
-### Phase 3 — Architecture Split
+### Phase 3 — Architecture Split (done)
 
-Focus: split the current implementation into cleaner dedicated projects only after product polish and validation.
+Done in December 2026 (`docs/migration/phase-0.md` to `phase-6.md`): the API is a Hono app (`apps/api`) in one Vercel function; the landing (`apps/web`), the docs (`apps/docs`) and the knowledge base (`apps/explorer`) are static Astro sites; all of them ship as one deployment on l2api.dev.
 
-Future technical direction:
-
-- API: Hono (`apps/api`), one Vercel function.
-- Landing: static Astro (`apps/web`).
-- Knowledge base / example client: static Astro (`apps/explorer`).
-- Keep generated data, DTO contract discipline, snapshot tests, cache behavior, and OpenAPI generation as first-class migration concerns.
-- Migration should be incremental and reversible.
-- Do not start this rewrite just because it is cleaner architecturally; do it when the current shape becomes a real maintenance or deployment problem.
+- Keep generated data, DTO contract discipline, snapshot tests, cache behavior, and OpenAPI generation as first-class concerns in any further structural change.
+- Keep such changes incremental and reversible, and make them only for a real maintenance or deployment problem.
 
 ---
 
 ## Roadmap Discipline
 
-- Do not start Phase 3 architecture migration before Phase 1 polish is done unless there is a real technical blocker.
 - Do not let landing, docs, or knowledge-base polish weaken the API contract.
 - Do not add database, auth, comments, ratings, moderation, or community submissions to this repo.
 - Treat community/distribution work as marketing and documentation work, not backend product scope.

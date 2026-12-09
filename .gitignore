@@ -13,9 +13,6 @@ node_modules/
 # testing
 /coverage
 
-# leftovers of the removed Next.js app
-/.next/
-
 # production
 /build
 

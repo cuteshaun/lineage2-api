@@ -2,8 +2,8 @@
  * HTTP contract probe for the public API.
  *
  *   pnpm contract:record --base https://l2api.dev --golden tests/contract/production.json
- *   pnpm contract:check  --base http://localhost:3000 --golden tests/contract/local-next.json
- *   pnpm contract:diff   tests/contract/local-next.json tests/contract/local-hono.json
+ *   pnpm contract:check  --base http://127.0.0.1:8787 --golden tests/contract/local-hono.json
+ *   pnpm contract:diff   tests/contract/local-hono.json tests/contract/production.json
  *
  * `record` requests every case in scripts/audit/contract-cases.ts and writes
  * a golden file. `check` requests them again and compares with a golden.

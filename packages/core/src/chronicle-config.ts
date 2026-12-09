@@ -4,9 +4,8 @@ import type { Chronicle } from "./chronicles";
 /**
  * Runtime data paths for a chronicle.
  *
- * These paths are statically scoped to `data/<...>` so they can be safely
- * imported from API route handlers without triggering Next.js NFT to trace
- * out-of-project files.
+ * These paths are statically scoped to `data/<...>`, which ships with the
+ * API function; nothing here points outside the project.
  *
  * For build-only source XML paths (which escape the project root), use
  * `getChronicleSources()`.

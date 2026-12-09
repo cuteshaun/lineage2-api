@@ -1,12 +1,34 @@
 # Deployment record
 
-The API, landing page, and docs site are live in production on
-Vercel. This file is the written record of the platform-level
+The landing page, the API, the docs (`/docs`) and the explorer
+(`/explorer`) are live in production on Vercel as one deployment of
+the `lineage2-api` project; `docs.l2api.dev` and `explorer.l2api.dev`
+redirect to them (`docs/migration/phase-5.md`). This file is the
+written record of the project configuration, the platform-level
 protections and the operational invariants every deploy must keep.
+
+## Vercel project
+
+`lineage2-api` is the only Vercel project of the site (verified
+2026-12-09):
+
+| Setting | Value |
+|---|---|
+| Git | `cuteshaun/lineage2-api`; production branch `main`, every other branch gets a preview |
+| Root Directory | the repository root |
+| Framework preset | Other; `vercel.json` sets the install (`pnpm install --frozen-lockfile`) and build (`pnpm build:site`) commands |
+| Output | Build Output API, assembled by `scripts/build-site.mjs` (static files, one function, routing) |
+| Node.js | 24.x |
+| Domains | `l2api.dev`; `www.l2api.dev` (redirects to `l2api.dev`, a domain setting); `docs.l2api.dev` and `explorer.l2api.dev` (permanent redirects in `scripts/build-site.mjs`, kept indefinitely); `lineage2-api.vercel.app` |
+| Deployment Protection | previews and deployment URLs need a Vercel login or the automation bypass secret; the custom domains are public |
+
+Project settings apply only to deployments created after they are
+saved: after changing one, redeploy (Phase 4 deployed the wrong app
+because of this).
 
 ## API protection
 
-### Live WAF configuration (verified 2026-06-10)
+### Live WAF configuration (verified 2026-12-09)
 
 Rate limiting is enforced at the platform layer (Vercel Firewall),
 not in application code:
@@ -48,3 +70,19 @@ Ongoing monitoring:
 - Keep spend notifications / alerts enabled in Vercel.
 - Check project usage after any distribution push (forum posts, blog mentions, creator coverage).
 - Watch function invocations and bandwidth.
+
+Tools: `vercel billing usage --since <day> --until <day>` (one day
+per query: Hobby refuses `--breakdown` and `--group-by`), and
+`node scripts/audit/vercel-usage-sample.mjs --since 25m`, which splits
+the last 30 minutes of function use by project, route and user agent.
+
+Usage after the migration (whole account, which also holds the
+unrelated `tsapko-me` and `zhovtyi` projects):
+
+| Per day | Nov 2–18 (before, Next.js) | Dec 5–8 (after) |
+|---|---:|---:|
+| Active CPU | 0.138 h | 0.035 h |
+| CDN requests | about 34k | about 15.5k |
+| Function invocations | 3.6k–34k | about 630 |
+
+At that pace a month needs about 1 of the 4 included CPU-hours.

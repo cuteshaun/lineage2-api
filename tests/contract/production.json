@@ -1,8 +1,8 @@
 {
   "meta": {
     "base": "https://l2api.dev",
-    "recordedAt": "2026-12-03T23:21:57.246Z",
-    "commit": "3df5853",
+    "recordedAt": "2026-12-09T09:38:36.773Z",
+    "commit": "0ff4185",
     "cases": 63
   },
   "results": {
@@ -1394,13 +1394,21 @@
       "path": "/api/nope",
       "status": 404,
       "headers": {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=0, must-revalidate",
-        "access-control-allow-origin": "*"
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "Content-Type"
       },
-      "etag": true,
+      "etag": false,
       "body": {
-        "kind": "html"
+        "kind": "json",
+        "sha256": "c2b1c0058008b76444dded76bd8d255b44ccd2c50694e17e12ccee919320be3f",
+        "size": 34,
+        "summary": {
+          "error": "Not found",
+          "status": 404
+        }
       }
     },
     "path.api-root": {
@@ -1408,13 +1416,21 @@
       "path": "/api",
       "status": 404,
       "headers": {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=0, must-revalidate",
-        "access-control-allow-origin": "*"
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "Content-Type"
       },
-      "etag": true,
+      "etag": false,
       "body": {
-        "kind": "html"
+        "kind": "json",
+        "sha256": "c2b1c0058008b76444dded76bd8d255b44ccd2c50694e17e12ccee919320be3f",
+        "size": 34,
+        "summary": {
+          "error": "Not found",
+          "status": 404
+        }
       }
     },
     "path.chronicle-root": {
@@ -1422,13 +1438,21 @@
       "path": "/api/interlude",
       "status": 404,
       "headers": {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=0, must-revalidate",
-        "access-control-allow-origin": "*"
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers": "Content-Type"
       },
-      "etag": true,
+      "etag": false,
       "body": {
-        "kind": "html"
+        "kind": "json",
+        "sha256": "c2b1c0058008b76444dded76bd8d255b44ccd2c50694e17e12ccee919320be3f",
+        "size": 34,
+        "summary": {
+          "error": "Not found",
+          "status": 404
+        }
       }
     },
     "icons.png": {
@@ -1437,7 +1461,7 @@
       "status": 200,
       "headers": {
         "content-type": "image/png",
-        "cache-control": "public, max-age=0, must-revalidate",
+        "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
         "access-control-allow-origin": "*"
       },
       "etag": true,
@@ -1453,7 +1477,7 @@
       "status": 404,
       "headers": {
         "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=0, must-revalidate",
+        "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
         "access-control-allow-origin": "*"
       },
       "etag": true,

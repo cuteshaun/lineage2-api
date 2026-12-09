@@ -1,6 +1,6 @@
 # Phase 5 — One domain: l2api.dev/docs and l2api.dev/explorer
 
-Status: **implemented and validated on a Vercel preview, not merged.** Branch `migration/phase-5`, preview deployment `lineage2-5bqflnvvx`. Production domains, Vercel projects and firewall settings are unchanged. The cutover below needs your approval.
+Status: **in production since 2026-12-04.** Merged as PR #5 (`4319e9d`) and deployed as `irkskhd0b`; `docs.l2api.dev` and `explorer.l2api.dev` moved to the `lineage2-api` project at 11:20 UTC and now redirect. Firewall settings unchanged. Validated on a preview (`lineage2-5bqflnvvx`) first, then in production; see [Cutover](#cutover).
 
 ## What changed
 
@@ -20,7 +20,7 @@ One deployment of the `lineage2-api` project serves all four apps:
 - **Docs URLs** lose their trailing slash: `/endpoints/` → `/docs/endpoints`. Starlight keeps the default directory output; with `build.format: "file"` it writes every link with `.html`. Links inside MDX content now carry the `/docs` prefix (Starlight does not add the base to them).
 - **Internal navigation** stays on l2api.dev: landing → `/docs`, `/explorer/interlude`, `/api/interlude/items/235`; explorer header → `/`, `/docs`. No page links to the subdomains any more (checked by the build).
 - **SEO.** One `robots.txt` for the domain: it keeps crawlers out of `/api/`, the explorer's JSON artifacts and its query-string list views, and lists three sitemaps: `/sitemap.xml`, `/docs/sitemap-index.xml` (Starlight) and `/explorer/sitemap.xml` (14,512 URLs, published now that the pages are static at their final URLs). Every canonical URL is on l2api.dev and points at the page itself. The docs favicon was a missing `/favicon.svg`; it is now `l2api.dev/favicon.ico`.
-- **Retired projects.** `apps/explorer/vercel.json` and `apps/docs/vercel.json` now only set `"ignoreCommand": "exit 0"`, so the `lineage2-api-explorer` and `lineage2-api-docs` projects skip every build ("Canceled" on this push). Their current production deployments keep serving the subdomains until the cutover, and nothing from this branch can reach them.
+- **Retired projects.** `apps/explorer/vercel.json` and `apps/docs/vercel.json` now only set `"ignoreCommand": "exit 0"`, so the `lineage2-api-explorer` and `lineage2-api-docs` projects skip every build ("Canceled"). They served the subdomains until the cutover; since then they have no custom domain. Phase 6 deletes them.
 
 ## Subdomain redirects
 
@@ -33,7 +33,7 @@ One deployment of the `lineage2-api` project serves all four apps:
 | `explorer.l2api.dev/api/*` | `l2api.dev/api/*` (the old Next.js explorer answered for the API) |
 | `explorer.l2api.dev/icons/*` | `l2api.dev/icons/*` |
 
-The rules match on the request host and come first in `config.json`. They do nothing until the two domains are added to the `lineage2-api` project. A preview cannot answer for those hosts, so they are covered by `tests/site-routes.test.ts` and checked live right after the domain move. Keep them indefinitely.
+The rules match on the request host and come first in `config.json`. A preview cannot answer for those hosts, so they are covered by `tests/site-routes.test.ts`; they took effect when the domains moved and were checked live then (below). Keep them indefinitely.
 
 ## The Phase 4 404 regression
 
@@ -71,15 +71,22 @@ Locally: 26 test files, 150 tests; typecheck, lint (no new warnings), OpenAPI dr
 | Routes | 24, plus 17,270 clean-URL overrides | |
 | Checked | 113,955 links and assets, 14,520 sitemap URLs, 10 linked API URLs | same |
 
-## Cutover (needs your approval)
+## Cutover
 
-1. **Merge the PR.** `lineage2-api` deploys the combined site to l2api.dev; `/docs` and `/explorer` go live there. The subdomains keep their current deployments (their projects skip the build). Check production: `pnpm contract:check --base https://l2api.dev --golden tests/contract/production.json` (expected differences as on the preview, without `noindex`), pages, 404s, redirects, production `robots.txt`.
-2. **Move the domains.** In Vercel, add `docs.l2api.dev` and `explorer.l2api.dev` to the `lineage2-api` project; Vercel moves each from its old project. DNS does not change. Check that old URLs answer with one 308 to their new address.
-3. **Search Console:** submit `l2api.dev/docs/sitemap-index.xml` and `l2api.dev/explorer/sitemap.xml`, then watch coverage of the old URLs. Change of Address does not apply (the new addresses are paths, not a domain).
+1. **Merge (PR #5).** `lineage2-api` deployed `irkskhd0b` (build 1 min on Vercel; the site check and the function smoke test passed in the build). The two old projects canceled their production builds. Checked on l2api.dev:
+   - every preview check above, with production expectations: production `robots.txt` with the three sitemaps, no `noindex`;
+   - contract check against `production.json`: 20 differences, all expected (the approved JSON 404 for three unknown API paths, the icon cache header);
+   - the explorer in a browser: search, typed queries, pagination, "Show more" and the header links work; 116 requests, all to l2api.dev, **none to the API**, no console errors.
+2. **Domains (11:19:50 and 11:20:08 UTC).** Moved to `lineage2-api` with the Vercel API (`POST /v1/projects/{old project}/domains/{domain}/move`). Each was verified at once and served by the production deployment when checked seconds later; DNS did not change. Checked live right after each move, following every redirect to the final response:
+   - `docs.l2api.dev`, 14 URLs: every page with and without its trailing slash, a query string, both sitemaps, Pagefind, an unknown page, `robots.txt`, plain `http://`. One 308 to the new address (plus Vercel's HTTPS redirect for `http://`), then 200; 404 for the unknown page and `robots.txt`.
+   - `explorer.l2api.dev`, 26 URLs: the overview, lists, item, monster, NPC, shop, quest, class and henna pages, item 404, list query strings, the old `?symbolId=` henna URL, the old API path with query strings, icons, search and "Show more" JSON, the sitemap, the favicon, an unknown page, `robots.txt`. One 308, then 200 (404 where expected). `/` and a monster linked under `/npcs` take a second, planned redirect.
+   - In a browser: an old filtered list URL lands on its new address with the filter applied; old docs URLs render with their styles and sidebar.
+   - Afterwards, production checks and the contract check unchanged.
+3. **Search Console** (manual): submit `l2api.dev/docs/sitemap-index.xml` and `l2api.dev/explorer/sitemap.xml`, then watch coverage of the old URLs. Change of Address does not apply (the new addresses are paths, not a domain).
 
-Rollback: step 1, Instant Rollback of `lineage2-api` to `ojv0xze8j` (the Phase 4 deployment); step 2, move the domains back to their old projects, whose deployments are untouched.
+Rollback, if ever needed: move the two domains back to `lineage2-api-docs` and `lineage2-api-explorer` with the same API (their deployments are untouched until Phase 6), then roll `lineage2-api` back to `ojv0xze8j` (Phase 4).
 
 ## Open items
 
-- Phase 6: delete the `lineage2-api-explorer` and `lineage2-api-docs` projects and the two `ignoreCommand` files, archive the old explorer repository, re-record `tests/contract/production.json` from the new production.
+- Phase 6 cleanup: [audit](./phase-6.md).
 - A missing icon's 404 page carries the icon cache header (one day). Harmless while icons only change with a deploy.

@@ -7,8 +7,7 @@ import type { Chronicle } from "@l2api/core";
  * These paths can escape the project root (e.g. `../aCis_382_...`) to point
  * at the upstream datapack checkout. They are intentionally separated from
  * `chronicle-config.ts` so that runtime code (route handlers, loaders) never
- * imports them — which would otherwise trigger Next.js NFT to trace files
- * outside the project.
+ * imports them: the datapack is not deployed.
  */
 export interface ChronicleSources {
   itemsXmlDir: string;

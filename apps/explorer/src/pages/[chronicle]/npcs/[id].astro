@@ -41,8 +41,12 @@ if (!redirectTo) {
 const npc = data?.npc;
 const label = npc ? npcLabel(npc) : "";
 const title = !sharedNames.npcs.has(label) ? label : npc!.level != null ? `${label}, Level ${npc!.level}` : `${label} (#${npc!.id})`;
+// NPCs that share a name and title get their level (or id) in the description too.
+const who = npc
+  ? `${npc.name}${npc.title ? `, ${npc.title}` : ""}${!sharedNames.npcs.has(label) ? "" : npc.level != null ? `, level ${npc.level}` : ` (#${npc.id})`}`
+  : "";
 const description = npc
-  ? `${npc.name}${npc.title ? `, ${npc.title}` : ""}: ${humanize(npc.npcType) || "NPC"} in Lineage 2 Interlude${
+  ? `${who}: ${humanize(npc.npcType) || "NPC"} in Lineage 2 Interlude${
       npc.primaryLocation ? ` (${npc.primaryLocation.name})` : ""
     }. ${list([
       data!.shop && "shop",

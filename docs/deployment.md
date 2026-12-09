@@ -19,12 +19,19 @@ protections and the operational invariants every deploy must keep.
 | Framework preset | Other; `vercel.json` sets the install (`pnpm install --frozen-lockfile`) and build (`pnpm build:site`) commands |
 | Output | Build Output API, assembled by `scripts/build-site.mjs` (static files, one function, routing) |
 | Node.js | 24.x |
-| Domains | `l2api.dev`; `www.l2api.dev` (redirects to `l2api.dev`, a domain setting); `docs.l2api.dev` and `explorer.l2api.dev` (permanent redirects in `scripts/build-site.mjs`, kept indefinitely); `lineage2-api.vercel.app` |
+| Domains | `l2api.dev`; `www.l2api.dev` (redirects to `l2api.dev`, a domain setting); `docs.l2api.dev` and `explorer.l2api.dev` (permanent redirects in `scripts/build-site.mjs`, kept indefinitely); `lineage2-api.vercel.app` (pages redirect permanently to `l2api.dev`, `/api` is still served) |
 | Deployment Protection | previews and deployment URLs need a Vercel login or the automation bypass secret; the custom domains are public |
 
 Project settings apply only to deployments created after they are
 saved: after changing one, redeploy (Phase 4 deployed the wrong app
 because of this).
+
+## Pushes are manual
+
+Every push to `main` deploys production, and every push to another
+branch builds a preview. Only the maintainer pushes, by hand.
+Automated tools and AI agents commit locally and stop there: no
+`git push`, no force-push, no remote branch deletion.
 
 ## API protection
 

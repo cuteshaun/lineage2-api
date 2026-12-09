@@ -34,7 +34,7 @@ Public API contract is frozen unless a release-blocking issue is found.
 
 - Desktop design for the public-facing surfaces is mostly done.
 - Mobile design is not finished.
-- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `sitemap.xml`). One `robots.txt` covers the domain and lists a sitemap per app; every canonical URL is on l2api.dev. The final technical SEO audit and the Google Search Console setup are planned in `docs/migration/phase-7.md`.
+- SEO basics are in place on the landing (metadata, Open Graph/Twitter tags, favicon, `og-image.jpg`, `sitemap.xml`). One `robots.txt` covers the domain and lists a sitemap per app; every canonical URL is on l2api.dev, and titles and descriptions are unique (the explorer build enforces it). The technical SEO audit, the Google Search Console setup steps and the open SEO decisions are in `docs/migration/phase-7.md`.
 - Documentation covers endpoints, query parameters, and `fetch` examples (`apps/docs`); still wants more real-world recipes.
 - Analytics (Umami) is installed on the landing (`apps/web/src/layouts/Base.astro`).
 

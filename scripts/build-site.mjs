@@ -75,6 +75,21 @@ export const LEGACY_HOST_ROUTES = [
   ]),
 ];
 
+/**
+ * The project's own production alias, lineage2-api.vercel.app, serves the
+ * same site as l2api.dev. Its pages redirect permanently to l2api.dev so
+ * only one host gets indexed; /api stays served there, so no API client
+ * that uses this host changes behaviour.
+ */
+export const VERCEL_APP_ROUTES = [
+  {
+    src: "^/(?!api(?:/|$))(.*)$",
+    has: [{ type: "host", value: "lineage2-api\\.vercel\\.app" }],
+    headers: { Location: `${SITE}/$1` },
+    status: 308,
+  },
+];
+
 /** The explorer's own rules (apps/explorer/routes.json), moved under its base. */
 function explorerRules(base) {
   const rules = JSON.parse(fs.readFileSync(path.join(repo, "apps/explorer/routes.json"), "utf8"));
@@ -106,6 +121,7 @@ export function siteRoutes({ production }) {
   return [
     // Before anything else, so an old URL needs only one redirect.
     ...LEGACY_HOST_ROUTES,
+    ...VERCEL_APP_ROUTES,
     ...routes,
     // After a filesystem miss: unknown API paths are the function's business
     // (JSON 404); any other path gets its app's 404 page with a 404 status,

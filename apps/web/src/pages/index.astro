@@ -6,6 +6,14 @@ import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 
 const img = await landingImages();
 
+const WEBSITE = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Lineage 2 API",
+  alternateName: "L2 API",
+  url: `${SITE_URL}/`,
+};
+
 const STATS = [
   { icon: img.forgottenBlade, value: "9,206", label: "Items" },
   { icon: img.gatekeeper, value: "6,472", label: "NPCs" },
@@ -25,6 +33,8 @@ const STATS = [
   headerImage
 >
   <SiteHeader />
+  {/* The site name Google shows in results (structured data; not rendered). */}
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(WEBSITE)} />
   <main class="mx-auto w-full max-w-[1440px] flex-1 px-6 pb-10 sm:px-10 lg:px-16">
     {/* Hero */}
     <section class="hero-grid pt-12 lg:pt-[72px]">

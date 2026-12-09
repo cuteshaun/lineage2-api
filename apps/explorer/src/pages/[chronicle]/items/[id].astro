@@ -38,8 +38,9 @@ const facts = list([
   item.crafting && `recipe for ${item.crafting.productName}`,
   (item.craftedBy?.length ?? 0) > 0 && "crafting recipe",
 ]);
-const description = `${item.name}: ${grade}${kind} in Lineage 2 Interlude. Stats${facts ? `, ${facts}` : ""}.`;
+// Items that share a name get their id in the title and the description.
 const name = sharedNames.items.has(item.name) ? `${item.name} (#${item.id})` : item.name;
+const description = `${name}: ${grade}${kind} in Lineage 2 Interlude. Stats${facts ? `, ${facts}` : ""}.`;
 ---
 
 <Page title={`${name} — ${grade}${kind[0].toUpperCase()}${kind.slice(1)}`} description={description} path={`/${chronicle}/items/${id}`} section="items">

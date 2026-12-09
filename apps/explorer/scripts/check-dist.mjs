@@ -6,7 +6,7 @@
  *     every /icons/ reference to a shared icon (repo public/icons);
  *   - no page links to a redirect stub (links must use canonical URLs);
  *   - every page has a title, a description and a self-referencing
- *     canonical URL, and titles are unique;
+ *     canonical URL, and titles and descriptions are unique;
  *   - no section renders a heading without content.
  * Links to the rest of l2api.dev (landing, docs, API) are checked on the
  * assembled site (scripts/check-site.mjs). Prints a size summary. Exits 1
@@ -42,6 +42,7 @@ function resolve(urlPath) {
 const isStub = (html) => html.includes('http-equiv="refresh"');
 const errors = [];
 const titles = new Map();
+const descriptions = new Map();
 const stubs = new Set();
 const sizes = [];
 let links = 0;
@@ -64,7 +65,9 @@ for (const [f, html] of htmlByFile) {
     const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
     if (!title) errors.push(`${urlPath}: missing <title>`);
     else titles.set(title, [...(titles.get(title) ?? []), urlPath]);
-    if (!/<meta name="description" content="[^"]+"/.test(html)) errors.push(`${urlPath}: missing description`);
+    const description = /<meta name="description" content="([^"]+)"/.exec(html)?.[1];
+    if (!description) errors.push(`${urlPath}: missing description`);
+    else descriptions.set(description, [...(descriptions.get(description) ?? []), urlPath]);
     const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
     if (canonical !== `${SITE}${urlPath}`) errors.push(`${urlPath}: canonical is ${canonical}`);
     const empty = /<h2[^>]*>([^<]*)<\/h2>\s*(?:<(astro-(?:static-)?slot)[^>]*><\/\2>\s*)?<\/section>/.exec(html);
@@ -95,6 +98,9 @@ for (const [target, n] of deadLinks) errors.push(`broken link ${target} (${n}×)
 for (const [target, n] of stubLinks) errors.push(`link to redirect stub ${target} (${n}×)`);
 const duplicateTitles = [...titles].filter(([, paths]) => paths.length > 1);
 for (const [title, paths] of duplicateTitles) errors.push(`duplicate title "${title}": ${paths.slice(0, 3).join(", ")}${paths.length > 3 ? " …" : ""}`);
+for (const [description, paths] of [...descriptions].filter(([, p]) => p.length > 1)) {
+  errors.push(`duplicate description "${description.slice(0, 60)}…": ${paths.slice(0, 3).join(", ")}${paths.length > 3 ? " …" : ""}`);
+}
 
 sizes.sort((a, b) => b[1] - a[1]);
 const total = (list) => list.reduce((n, [, s]) => n + s, 0);

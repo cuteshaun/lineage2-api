@@ -43,7 +43,13 @@ export default defineConfig({
         },
       ],
       customCss: ['./src/styles/docs.css'],
-      head: [],
+      // The l2api.dev social preview image, as on the landing and the explorer.
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://l2api.dev/landing-icons/og-image.jpg' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Lineage 2 Interlude API' } },
+      ],
     }),
   ],
 });

@@ -55,10 +55,11 @@ function legacyHost(name, rules) {
 }
 
 /**
- * The subdomains the docs and the explorer used to be served from. Once their
- * domains are added to this project, every old URL answers with one permanent
+ * The subdomains the docs and the explorer used to be served from. Both
+ * domains belong to this project: every old URL answers with one permanent
  * redirect to its l2api.dev address; Vercel keeps the query string. Old docs
- * URLs end with a slash (/endpoints/), the new ones don't. Inert until then.
+ * URLs end with a slash (/endpoints/), the new ones don't. Keep these rules
+ * indefinitely (AGENTS.md).
  */
 export const LEGACY_HOST_ROUTES = [
   ...legacyHost("explorer", [

@@ -11,9 +11,8 @@ import openApiDocument from "../../../../../docs/openapi.json";
  * Serves the committed artifact at `docs/openapi.json` (regenerated
  * by `pnpm openapi`), which covers every public route with its
  * parameters and response envelopes. The document is imported
- * statically so Next.js's NFT trace bundles the file
- * deterministically — no `process.cwd()` lookup, no per-request
- * filesystem read. It is checked into git so consumers see contract
+ * statically, so the function bundle carries it — no `process.cwd()`
+ * lookup, no per-request filesystem read. It is checked into git so consumers see contract
  * changes in PR diffs; this route just makes the same artifact
  * reachable from a chronicle-agnostic URL alongside the rest of the
  * API.

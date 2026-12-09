@@ -12,7 +12,6 @@ const eslintConfig = defineConfig([
   globalIgnores([
     "**/dist/**",
     ".vercel/**",
-    ".next/**",
     // Astro apps: checked by their own builds and typecheck scripts.
     "apps/docs/**",
     "apps/explorer/**",

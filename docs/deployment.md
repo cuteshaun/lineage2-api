@@ -26,6 +26,13 @@ Project settings apply only to deployments created after they are
 saved: after changing one, redeploy (Phase 4 deployed the wrong app
 because of this).
 
+## Pushes are manual
+
+Every push to `main` deploys production, and every push to another
+branch builds a preview. Only the maintainer pushes, by hand.
+Automated tools and AI agents commit locally and stop there: no
+`git push`, no force-push, no remote branch deletion.
+
 ## API protection
 
 ### Live WAF configuration (verified 2026-12-09)

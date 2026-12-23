@@ -95,7 +95,3 @@ export async function parseBuyLists(
 
   return buyLists;
 }
-
-if (require.main === module) {
-  parseBuyLists().catch(console.error);
-}

@@ -3,7 +3,7 @@ import { toItemDetailDto } from "@l2api/core";
 import { getItemById } from "@l2api/core";
 
 /**
- * Representative weapons covering every SA enrichment path. A change to the
+ * Representative items covering every enrichment path. A change to the
  * `ItemDetailDto` shape, the `SaVariantDto` shape, the rounding rules, the
  * shared-bonus computation, the `pvpBonus` rule, the apostrophe-normalized
  * grouping, the A-grade name dedup, the Critical Drain power derivation, or
@@ -11,7 +11,7 @@ import { getItemById } from "@l2api/core";
  *
  * If a diff is intentional, regenerate with `pnpm test -- -u`.
  *
- * Picked to be 12 weapons that *together* exercise:
+ * Picked so that they *together* exercise:
  * - S-grade canonical (Angel Slayer)
  * - Polearm `+4 Attack Count` shared bonus (Saint Spear, Tallum Glaive)
  * - Apostrophe-normalized base (Heaven's Divider — variants drop the apostrophe)

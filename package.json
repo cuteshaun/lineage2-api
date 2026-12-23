@@ -2,6 +2,10 @@
   "name": "lineage2-api",
   "version": "1.0.0-rc.1",
   "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "pnpm dev:api",
     "dev:api": "pnpm --filter @l2api/api dev",
@@ -12,10 +16,12 @@
     "build:site": "pnpm --filter @l2api/web build && pnpm --filter @l2api/docs build && pnpm --filter @l2api/explorer build && pnpm --filter @l2api/api build && node scripts/build-site.mjs",
     "build:docs": "pnpm --filter ./apps/docs build",
     "build:explorer": "pnpm --filter @l2api/explorer build",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "build:data": "tsx scripts/build-data.ts",
+    "verify:data": "tsx scripts/verify-data.ts",
+    "data:diff": "tsx scripts/data-diff.ts",
     "openapi": "tsx scripts/audit/generate-openapi.ts",
     "contract:record": "tsx scripts/audit/contract-probe.ts record",
     "contract:check": "tsx scripts/audit/contract-probe.ts check",

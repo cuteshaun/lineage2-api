@@ -1,6 +1,6 @@
 /**
- * Zod schemas for a small set of public DTOs — Phase A of the
- * Zod/OpenAPI migration roadmap (see `docs/api-contract.md`).
+ * Zod schemas for a small set of public DTOs (see "OpenAPI and Zod" in
+ * `docs/api-contract.md`).
  *
  * **This file is NOT imported by any route handler.** It is consumed
  * only by `scripts/audit/generate-openapi.ts`, which means Zod and
@@ -10,19 +10,8 @@
  * interface byte-for-byte; if the two diverge, `pnpm typecheck`
  * fails.
  *
- * Phase A scope: three small Ref DTOs that together exercise the
- * patterns the remaining DTOs will need (required-only, nullable,
- * optional).
- *   - `NpcRefSchema`   → all-required numeric+string
- *   - `ClassRefSchema` → adds a constrained integer
- *   - `QuestRefSchema` → adds nullable + optional array
- *
- * Phase B (deferred): migrate ItemDetailDto, NpcDetailDto, etc., and
- * make schemas the source of truth (TS interfaces become
- * `z.infer<typeof ...>`).
- *
- * Phase C (deferred): generate the full OpenAPI spec from every
- * route's schema and serve it at `/api/openapi.json`.
+ * The large detail DTOs (`ItemDetailDto`, `NpcDetailDto`, …) have no exact
+ * schema yet: task 2.8 in `docs/roadmap.md`.
  */
 
 import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";

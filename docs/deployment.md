@@ -18,13 +18,45 @@ protections and the operational invariants every deploy must keep.
 | Root Directory | the repository root |
 | Framework preset | Other; `vercel.json` sets the install (`pnpm install --frozen-lockfile`) and build (`pnpm build:site`) commands |
 | Output | Build Output API, assembled by `scripts/build-site.mjs` (static files, one function, routing) |
-| Node.js | 24.x |
+| Node.js | `engines.node` in `package.json` selects the major version, for the build and for the function; it overrides the version in the project settings (24.x). Vercel chooses the minor version |
+| pnpm | Vercel selects the major version, pnpm itself the exact release; see [below](#which-pnpm-a-deployment-uses) |
 | Domains | `l2api.dev`; `www.l2api.dev` (redirects to `l2api.dev`, a domain setting); `docs.l2api.dev` and `explorer.l2api.dev` (permanent redirects in `scripts/build-site.mjs`, kept indefinitely); `lineage2-api.vercel.app` (pages redirect permanently to `l2api.dev`, `/api` is still served) |
 | Deployment Protection | previews and deployment URLs need a Vercel login or the automation bypass secret; the custom domains are public |
+
+The Node.js and pnpm versions are named in `package.json` only. CI
+reads them there too, so an upgrade is one change in one file.
 
 Project settings apply only to deployments created after they are
 saved: after changing one, redeploy (Phase 4 deployed the wrong app
 because of this).
+
+### Which pnpm a deployment uses
+
+`packageManager` names an exact release, but Vercel does not promise
+to use it:
+
+- Its [documentation](https://vercel.com/docs/package-managers) says
+  that the version of the lock file decides, also for a project with
+  its own install command: 9.0 stands for pnpm 9 or 10. Pinning a
+  release needs Corepack, an experimental feature that the project
+  variable `ENABLE_EXPERIMENTAL_COREPACK` turns on. Nothing here relies
+  on it.
+- In the source code of its builder (read on 2026-12-22),
+  `packageManager` selects the major version.
+- pnpm 10 then switches to the release in `packageManager` by itself
+  ([`managePackageManagerVersions`](https://pnpm.io/10.x/settings#managepackagemanagerversions),
+  on by default). An older pnpm 10 did so in a local test.
+
+So the named release should be the one that runs. **No deployment log
+has confirmed that yet.** Check the log of the first preview, and again
+after each change of a version:
+
+- The install step ends with `using pnpm v…`.
+- The summary of the site build has a line `built by`, with the
+  versions of pnpm and Node.js.
+
+If another release runs, set `ENABLE_EXPERIMENTAL_COREPACK` to `1` in
+the project settings. Write the result down here in either case.
 
 ## Pushes are manual
 
@@ -50,14 +82,15 @@ the dashboard rule ever changes, update that page and this table in
 the same commit — this file is the written record that keeps docs
 and platform from drifting.
 
-**Single-rule constraint:** the Vercel free plan allows exactly one
-custom WAF rule; additional rules require a paid plan. A stricter
-dedicated rule for `/api/*/raw/*` is therefore **deferred** — raw
-endpoints share the global `/api/*` budget. Revisit only if the
-project moves to a paid plan for other reasons, or a documented
-abuse signal shows raw routes need their own ceiling. `/api/openapi.json`
-also shares the global rule; its long CDN TTL keeps origin traffic
-negligible.
+**Only one rate limit is available.** The Hobby plan allows three custom
+firewall rules per project, but only one of them can be a rate limit
+([Vercel docs](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting),
+checked 2026-12-22). A stricter limit for `/api/*/raw/*` therefore needs
+a paid plan and stays **deferred**: raw endpoints share the `/api/*`
+budget. The other two rules can block or challenge traffic, for example
+an abusive crawler. Use them only on a documented abuse signal.
+`/api/openapi.json` shares the rate limit too; its long CDN TTL keeps
+origin traffic negligible.
 
 ### Standing invariants
 
@@ -70,26 +103,16 @@ These hold in production today and must survive every deploy:
 
 Tune limits from real traffic, not from imagined traffic.
 
-## Billing / spend safety
+## Usage checks
 
-Ongoing monitoring:
-
-- Keep spend notifications / alerts enabled in Vercel.
-- Check project usage after any distribution push (forum posts, blog mentions, creator coverage).
-- Watch function invocations and bandwidth.
+- Keep usage notifications enabled in Vercel.
+- Check usage after any distribution push (forum posts, blog mentions, creator coverage).
+- Compare CDN requests, active CPU and stored deployments with the
+  plan's limits. The limits, the point at which to act and the first
+  step are in [`limitations.md`](./limitations.md#infrastructure-thresholds).
+- Do not write account numbers into this repository.
 
 Tools: `vercel billing usage --since <day> --until <day>` (one day
 per query: Hobby refuses `--breakdown` and `--group-by`), and
 `node scripts/audit/vercel-usage-sample.mjs --since 25m`, which splits
 the last 30 minutes of function use by project, route and user agent.
-
-Usage after the migration (whole account, which also holds the
-unrelated `tsapko-me` and `zhovtyi` projects):
-
-| Per day | Nov 2–18 (before, Next.js) | Dec 5–8 (after) |
-|---|---:|---:|
-| Active CPU | 0.138 h | 0.035 h |
-| CDN requests | about 34k | about 15.5k |
-| Function invocations | 3.6k–34k | about 630 |
-
-At that pace a month needs about 1 of the 4 included CPU-hours.

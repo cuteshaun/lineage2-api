@@ -383,10 +383,3 @@ export async function parseQuestName(
 
   return records;
 }
-
-if (require.main === module) {
-  parseQuestName("interlude").catch((err) => {
-    console.error("[parse-questname] fatal:", err);
-    process.exit(1);
-  });
-}

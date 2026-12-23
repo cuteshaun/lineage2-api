@@ -59,7 +59,7 @@ Requesting an unknown chronicle returns **404**.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/[chronicle]/npcs` | List cleaned NPCs (one record per unique name) |
+| GET | `/api/[chronicle]/npcs` | List cleaned NPCs (one record per name and level) |
 | GET | `/api/[chronicle]/npcs/[id]` | Single cleaned NPC; accepts canonical or any merged raw id. Identity (`id`, `name`, `level`, `npcType`, `isAggressive`) is top-level; type-specific data is grouped: required `stats` (hp/mp/exp/sp + combat + movement) and `baseStats` (str/dex/con/int/wit/men), plus an optional `behavior?` group (`aggroRange` always when present, `assistRange?` for clan-assist). Optional identity fields (`title?`, `race?`, `raceIconFile?`, `raceDescription?`) are **omitted when source has no value**. See `docs/api-contract.md` for the full field table and the null-vs-absent policy. Same shape on the monster route below. |
 | GET | `/api/[chronicle]/npcs/[id]/drops` | Aggregated drops for the cleaned NPC |
 | GET | `/api/[chronicle]/npcs/[id]/spawns` | Aggregated spawn points for the cleaned NPC. Each row is an `EnrichedSpawnDto` and includes a resolved `region: RegionRefDto \| null` (M4); the raw equivalent at `/api/[chronicle]/raw/monsters/[id]/spawns` does **not** carry the region field. |
@@ -134,7 +134,7 @@ The same `HennaSummary` shape appears as a cross-link from item detail (`ItemDet
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/openapi.json` | OpenAPI 3.0.3 document for the API. Chronicle-agnostic — every data path carries an explicit `{chronicle}` path parameter against the `/api` server root. `paths` covers every public route with its parameters and response envelopes; list/summary, drop, shop, meta, and henna schemas are exact, while the large detail schemas (`ItemDetail`, `NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`, `RawNpc`) document stable top-level fields and allow additional properties pending the Phase B Zod migration (see `docs/api-contract.md`). The document is the committed `docs/openapi.json` build artifact, served as a convenience without an envelope. |
+| GET | `/api/openapi.json` | OpenAPI 3.0.3 document for the API. Chronicle-agnostic — every data path carries an explicit `{chronicle}` path parameter against the `/api` server root. `paths` covers every public route with its parameters and response envelopes; list/summary, drop, shop, meta, and henna schemas are exact, while the large detail schemas (`ItemDetail`, `NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`, `RawNpc`) document stable top-level fields and allow additional properties until task 2.8 of the [roadmap](./roadmap.md). The document is the committed `docs/openapi.json` build artifact, served as a convenience without an envelope. |
 
 ## Response shapes
 
@@ -152,7 +152,7 @@ The same `HennaSummary` shape appears as a cross-link from item detail (`ItemDet
 {
   "data": [ /* up to `limit` entities */ ],
   "meta": {
-    "total":  9206,
+    "total":  8771,
     "limit":  50,
     "offset": 0
   }
@@ -175,19 +175,24 @@ The same `HennaSummary` shape appears as a cross-link from item detail (`ItemDet
 |---|---|
 | 200 | Success |
 | 400 | Invalid query param (unknown sort, malformed integer, bad enum, etc.) |
-| 404 | Unknown chronicle, unknown id, or NPC has no drops |
+| 404 | Unknown chronicle, unknown id or unknown path. A known id without data, like an NPC without drops, answers 200 with an empty list. |
 
 ## List endpoint query params
 
-All list endpoints share `limit`, `offset`, `q`, and `sort`. The rest are
-endpoint-specific.
+`/items`, `/npcs`, `/monsters` and their `/raw` versions share `limit`, `offset`,
+`q`, and `sort`. The rest are endpoint-specific. The catalogs (`/quests`,
+`/classes`, `/armor-sets`, `/hennas`, `/locations`, `/regions`) take no
+parameters and always return everything.
+
+Parameters that an endpoint does not know are ignored. They may get a meaning
+later, so do not send any that are not documented here.
 
 ### Common
 
 | Param | Type | Default | Notes |
 |---|---|---|---|
-| `limit` | int | 50 | Clamped to `[1, 200]` |
-| `offset` | int | 0 | Must be `>= 0` |
+| `limit` | int | 50 | Below 1 answers `400`; above 200 is reduced to 200 |
+| `offset` | int | 0 | Below 0 answers `400` |
 | `q` | string | — | Case-insensitive substring match on `name` |
 | `sort` | string | source order | See sort sections below |
 
@@ -222,11 +227,11 @@ when applicable:
 | `crafting` | Item is a recipe scroll |
 | `craftedBy` | Item is produced by one or more recipes |
 | `partOfSets` | Item is a piece of one or more armor sets — embeds the **full** `ArmorSetDetailDto[]` so consumers can render set context in place |
-| `exchangeFrom` | Mammon multisell entries that *produce* this item — present on unsealed A/S armor + accessories. Resolves to `ExchangeOptionDto[]` with NPC, required items, Ancient Adena cost, and the produced item. |
-| `exchangeFor` | Mammon multisell entries that *consume* this item as an ingredient — present on sealed A/S armor + accessories. Same shape as `exchangeFrom`, viewed from the ingredient side. |
+| `exchangeFrom` | Exchanges that *produce* this item: sealing and unsealing at the Blacksmith of Mammon (A and S grade) and at the town blacksmiths (B grade), clan armor at the Apella traders, the Luxury Shop. Resolves to `ExchangeOptionDto[]`; each row is `{ multisellId, maintainEnchantment, npcs[], required[], produces }`. Everything the exchange costs, Ancient Adena included, is an entry of `required`. |
+| `exchangeFor` | The same exchanges seen from the other side: the ones that *consume* this item. |
 | `usedAsSpellbook` | Present only when the item is a spellbook. Resolves to a single `SpellbookSkillDto` carrying the taught skill + every class that learns it. |
 | `soldBy` | Present when the item is offered for direct adena purchase by any merchant via `buyLists.xml`. Resolves to `ShopOfferDto[]` (sorted by price ascending then NPC id). |
-| `rewardedByQuests` | Present when the item is granted as a final quest reward. Each row carries `{ quest: QuestRefDto, count }`. Includes Adena (item 57) — for Adena, `count` is the per-quest `rewards.adena` scalar (Adena is the only item where the parser stores rewards as a scalar instead of `rewards.items[]` rows). Sorted by `quest.id` ascending. Inherits the heuristic-extraction limitations documented for the quest-reward parser. |
+| `rewardedByQuests` | Present when the item is granted as a final quest reward. Each row carries `{ quest: { id, name, levelMin }, count }`. Includes Adena (item 57) — for Adena, `count` is the per-quest `rewards.adena` scalar (Adena is the only item where the parser stores rewards as a scalar instead of `rewards.items[]` rows). Sorted by `quest.id` ascending. Inherits the heuristic-extraction limitations documented for the quest-reward parser. |
 | `questItemFor` | Present when the item is registered via a quest's `setItemsIds(...)` (engine-tracked transient items). |
 
 The full field-level contract lives in
@@ -274,7 +279,7 @@ The NPC dataset is exposed in two parallel layers:
 
 | Layer | Routes | Behavior |
 |---|---|---|
-| **cleaned** (default) | `/npcs`, `/npcs/[id]`, `/npcs/[id]/drops`, `/npcs/[id]/spawns`, `/monsters`, `/monsters/[id]`, `/monsters/[id]/drops` | One record per unique name. Drops + spawns aggregated across every merged raw id, deduped on `(category, itemId, min, max, chance)` for drops and on the full position tuple for spawns. `[id]` accepts either the canonical id or any merged raw id. |
+| **cleaned** (default) | `/npcs`, `/npcs/[id]`, `/npcs/[id]/drops`, `/npcs/[id]/spawns`, `/monsters`, `/monsters/[id]`, `/monsters/[id]/drops` | One record per name and level. Drops + spawns aggregated across every merged raw id, deduped on `(category, itemId, min, max, chance)` for drops and on the full position tuple for spawns. `[id]` accepts either the canonical id or any merged raw id. |
 | **raw** (`/raw/...`) | `/raw/npcs`, `/raw/npcs/[id]`, `/raw/monsters`, `/raw/monsters/[id]`, `/raw/monsters/[id]/spawns` | Source-faithful. Every raw row preserved. No name dedup, no aggregation. Each row carries `mergedIds=[id]` and `mergedCount=1` for shape uniformity with the cleaned layer. |
 
 Use the cleaned layer for player-facing browsing (no duplicate "Grim Wolf"
@@ -286,7 +291,7 @@ debugging spawn or drop differences across NPC variants that share a name.
 `GET /api/[chronicle]/npcs/[id]/drops`, `GET /api/[chronicle]/drops/npc/[id]`
 and `GET /api/[chronicle]/monsters/[id]/drops` return the **same enriched
 response** and share one handler (`handleNpcDropsRequest` in
-`src/lib/api/drops.ts`):
+`apps/api/src/npc-drops.ts`):
 
 - `/npcs/[id]/drops` is the REST-y nested form
 - `/drops/npc/[id]` reads naturally as "give me the drops table for NPC N"
@@ -354,13 +359,14 @@ categories contributed.
 {
   "data": [
     {
-      "npc": { "id": 25077, "name": "Captain Dogun", "type": "Monster", "level": 24 },
-      "qty": "1",
-      "chance": 22.5319,
-      "chanceDisplay": "22.53%"
-    }
+      "npc": { "id": 25372, "name": "Discarded Guardian", "type": "RaidBoss", "level": 20 },
+      "qty": "2–4",
+      "chance": 15.734,
+      "chanceDisplay": "15.73%"
+    },
+    "..."
   ],
-  "meta": { "total": 10, "limit": 25, "offset": 0 }
+  "meta": { "total": 5, "limit": 25, "offset": 0 }
 }
 ```
 
@@ -379,22 +385,27 @@ Existence contract: an unknown item id returns **404** (same check as
 | `/api/[chronicle]/raw/monsters/[id]/spawns` | raw | Source-faithful, single id, no aggregation |
 
 Both return `{ data: Spawn[] }`. An NPC that exists but has no
-`spawnlist` rows returns **200** with an empty array; **404** is reserved
+spawn rows returns **200** with an empty array; **404** is reserved
 for unknown ids.
+
+A cleaned row looks like this. Raw rows have no `region` and no `location`:
 
 ```json
 {
   "data": [
     {
       "npcId":         22001,
-      "x":             12345,
-      "y":             -67890,
-      "z":             -3500,
-      "heading":       16384,
+      "x":             48973,
+      "y":             -115961,
+      "z":             -3824,
+      "heading":       45022,
       "respawnDelay":  60,
       "respawnRandom": 0,
-      "periodOfDay":   0
-    }
+      "periodOfDay":   0,
+      "region":        { "id": 16, "name": "Town of Schuttgart" },
+      "location":      { "id": 154, "name": "Crypts of Disgrace", "minLevel": 25 }
+    },
+    "..."
   ]
 }
 ```
@@ -419,10 +430,11 @@ single class with its full skill-learn table and parent/child links.
 ```
 
 Class-detail responses add `childClassIds: number[]` and
-`skills: ClassSkillLearnDto[]`. Each skill row carries `name` and
-`iconFile` resolved straight from `skills.json` — no separate icon
-parser. When the skill requires a spellbook, `spellbookItemId` points
-at the required item.
+`skills: ClassSkillLearnDto[]`. Each skill row carries `name`,
+`description`, `iconFile` and, for skills that cost MP, `mpConsume`.
+When the skill requires a spellbook, `spellbook` holds the item, for
+example `{ "itemId": 1152, "name": "Spellbook: Heal", "iconFile": "etc_spell_books_white_i00.png" }`
+on the skill Heal of the Human Mystic (`/classes/10`).
 
 ```json
 {
@@ -435,7 +447,7 @@ at the required item.
     "parentClassId": null,
     "childClassIds": [1, 4, 7],
     "skills": [
-      { "skillId": 3, "skillLevel": 1, "name": "Power Strike", "iconFile": "skill0003.png", "minPlayerLevel": 5, "spCost": 50 },
+      { "skillId": 3, "skillLevel": 1, "name": "Power Strike", "minPlayerLevel": 5, "spCost": 50, "description": "Gathers power for a fierce strike. ...", "iconFile": "skill0003.png", "mpConsume": 10 },
       "..."
     ]
   }
@@ -501,6 +513,11 @@ a consistent design lands across all list endpoints. The full catalog
 
 Meta endpoints are introspection helpers for building filter UIs. All values
 are computed from the actual generated dataset, not hardcoded.
+
+The counts are counts of source records. The lists can be shorter:
+`/items?type=weapon` has 782 entries instead of 1,217, because special ability
+versions are shown on their base weapon, and `/npcs` merges NPCs with the same
+name and level.
 
 ### `GET /api/[chronicle]/meta/npc-types`
 
@@ -571,10 +588,10 @@ GET /api/interlude/npcs/22001/drops
 # Drops for an NPC (alternate path, identical response)
 GET /api/interlude/drops/npc/22001
 
-# Item detail with Mammon exchange (Tallum Plate Armor: produced by unsealing)
+# Item detail with an exchange (Tallum Plate Armor: produced by unsealing)
 GET /api/interlude/items/2382
 
-# Item detail with Mammon exchange (Sealed Tallum Plate Armor: consumed when unsealing)
+# Item detail with an exchange (Sealed Tallum Plate Armor: consumed when unsealing)
 GET /api/interlude/items/5293
 
 # Reverse lookup: NPCs that drop a given item
@@ -620,9 +637,10 @@ GET /api/interlude/meta/item-grades
 ## Behavior notes
 
 - **Unknown chronicle** → 404.
-- **Invalid query param** (bad sort, bad enum, malformed int, `levelMin > levelMax`) → 400 with a clear error message that lists the allowed values when applicable.
+- **Invalid query param** (bad sort, bad enum, malformed int, `limit` below 1, `offset` below 0, `levelMin > levelMax`) → 400 with a clear error message that lists the allowed values when applicable.
+- **Unknown query param** → ignored.
 - **Empty optional query params** (`?sort=`, `?npcType=`, `?q=`) are treated as absent — same as omitting them.
-- **`limit` is clamped** to a maximum of 200; values above are silently capped (no error).
+- **`limit` above 200** is reduced to 200 without an error; `meta.limit` shows the value that was used.
 - **Order of operations** for list endpoints: filter → sort → paginate. `meta.total` reports the count after filtering and before pagination.
 - **Sort tie-breaking** is deterministic: when two rows tie on the primary sort field, they fall back to `id` ascending — always ascending, regardless of whether the primary direction is `asc` or `desc`. This makes pagination overlap-free and stable across requests.
 - **`monsters` is not a generated dataset.** It's a filtered view over the
@@ -634,8 +652,8 @@ GET /api/interlude/meta/item-grades
 
 ### Limits and caching
 
-- List endpoints accept `limit` and `offset`. `limit` defaults to 50 and is
-  clamped at 200; `offset` must be ≥ 0. Out-of-range values produce `400`.
+- List endpoints accept `limit` (default 50, at most 200) and `offset`, see
+  [Common](#common).
 - Catalog endpoints (`/quests`, `/locations`, `/regions`, `/hennas`,
   `/classes`, `/armor-sets`) are intentionally single-page; the catalog is
   small and stable per chronicle.
@@ -661,5 +679,5 @@ GET /api/interlude/meta/item-grades
 - [`api-contract.md`](./api-contract.md) — DTO field-level stability
   contract: which fields are stable, normalization / rounding rules,
   and the snapshot suite that mechanically locks them.
-- [`README.md`](../README.md) — project overview, build/run instructions,
-  and how to add a new chronicle.
+- [`README.md`](../README.md) — project overview and build/run instructions.
+- [Checklist for a new chronicle](./roadmap.md#checklist-for-a-new-chronicle).

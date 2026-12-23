@@ -1,7 +1,7 @@
 /**
  * Endpoint-level OpenAPI 3.0.3 generator.
  *
- * Covers every public route under `src/app/api/[chronicle]/` with
+ * Covers every public route under `apps/api/src/routes/[chronicle]/` with
  * path/query parameters, the `{ data }` / `{ data, meta }` response
  * envelopes, and the shared `{ error, status }` error shape.
  *
@@ -10,13 +10,13 @@
  *   - **Exact** — list DTOs, drops, item sources, shop, hennas, meta
  *     counts. Each exact schema carries a compile-time `Equals<...>`
  *     assertion against the hand-written DTO interface (same pattern
- *     as `src/lib/api/schemas.ts`), so drift fails
+ *     as `packages/core/src/api/schemas.ts`), so drift fails
  *     `pnpm typecheck:scripts`.
  *   - **Approximate** — the large detail DTOs (`ItemDetail`,
  *     `NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`,
  *     `RawNpc`). These document the stable top-level fields and set
- *     `additionalProperties: true`; full field-level precision lands
- *     with the Phase B Zod migration (see `docs/api-contract.md`).
+ *     `additionalProperties: true`; making them exact is task 2.8 in
+ *     `docs/roadmap.md`.
  *
  * Output: `docs/openapi.json` — committed as a build artifact so
  * contract changes are visible in PR diffs, and served verbatim at
@@ -72,7 +72,7 @@ const pkgPath = path.join(process.cwd(), "package.json");
 const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
 const apiVersion = pkg.version;
 
-// --- Compile-time parity assertions (same trick as src/lib/api/schemas.ts) ---
+// --- Compile-time parity assertions (same trick as packages/core/src/api/schemas.ts) ---
 
 type Equals<X, Y> =
   (<T>() => T extends X ? 1 : 2) extends (<T>() => T extends Y ? 1 : 2)
@@ -364,7 +364,7 @@ type _RawSpawnMatches = Expect<Equals<z.infer<typeof RawSpawnSchema>, Spawn>>;
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
 // =====================================================================
-// Approximate detail schemas (Phase B pending)
+// Approximate detail schemas (exact ones: task 2.8 in docs/roadmap.md)
 // =====================================================================
 
 const PHASE_B_NOTE =
@@ -576,7 +576,7 @@ const arrayResponses = (schema: ZodSchema, description: string) => ({
 
 const registry = new OpenAPIRegistry();
 
-// Shared Phase-A schemas (src/lib/api/schemas.ts).
+// Shared schemas (packages/core/src/api/schemas.ts).
 registry.register("NpcRef", NpcRefSchema);
 registry.register("ClassRef", ClassRefSchema);
 registry.register("QuestRef", QuestRefSchema);
@@ -608,7 +608,7 @@ registry.register("NameCount", NameCountSchema);
 registry.register("NpcTypeCount", NpcTypeCountSchema);
 registry.register("RawSpawn", RawSpawnSchema);
 
-// Approximate detail schemas (Phase B pending).
+// Approximate detail schemas (exact ones: task 2.8 in docs/roadmap.md).
 registry.register("ItemDetail", ItemDetailSchema);
 registry.register("NpcDetail", NpcDetailSchema);
 registry.register("QuestDetail", QuestDetailSchema);
@@ -617,7 +617,7 @@ registry.register("ArmorSet", ArmorSetSchema);
 registry.register("RawNpc", RawNpcSchema);
 
 // =====================================================================
-// Paths — one registerPath per route under src/app/api/[chronicle]/
+// Paths — one registerPath per route under apps/api/src/routes/[chronicle]/
 // =====================================================================
 
 const route = (config: RouteConfig) => registry.registerPath(config);

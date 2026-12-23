@@ -1,6 +1,6 @@
 # Phase 7 — Technical SEO audit and Google Search Console
 
-Status: **fixes committed on the local branch `migration/phase-7`, not pushed** (pushes are manual, [`docs/deployment.md`](../deployment.md#pushes-are-manual)). Production changes when you push and merge. Design, API contract, architecture and firewall unchanged. Search Console and DNS verification are manual steps (below).
+Status: **done.** Merged to `main` on 2026-12-09 (pull request #7, `323a809`) and live in production. Design, API contract, architecture and firewall unchanged. Search Console and DNS verification are manual steps (below).
 
 Production after the Phase 6 merge (`8c6q8euva`, `2d57338`) was verified first: every page, 404, redirect, cache-header and sitemap check passes, all 40 legacy subdomain URLs redirect correctly, and the API matches the contract baseline with no differences.
 
@@ -43,7 +43,7 @@ The accessibility points lost are design matters left as they are: colour contra
 
 Locally: 26 test files, 151 tests; typechecks, lint (the 9 existing warnings), OpenAPI drift gate, landing and explorer typechecks; `pnpm build:site` with every check (explorer: unique titles and descriptions; site: 113,962 links and assets, 14,520 sitemap URLs; function smoke test; lossless images).
 
-Not yet verified on Vercel (no push): after the merge, check that `lineage2-api.vercel.app/` and `/docs/endpoints` answer 308 to l2api.dev while `lineage2-api.vercel.app/api/interlude/items/57` answers 200, that previews still load normally, and rerun the production checks.
+Verified in production on 2026-12-22: `lineage2-api.vercel.app/` and `/docs/endpoints` answer 308 to l2api.dev, `lineage2-api.vercel.app/api/interlude/items/57` answers 200.
 
 ## Google Search Console setup (manual)
 

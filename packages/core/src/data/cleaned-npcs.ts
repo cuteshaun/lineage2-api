@@ -1,20 +1,21 @@
 /**
- * Cleaned NPC layer — Phase 1 of the simplified cleanup plan.
+ * Cleaned NPC layer.
  *
  * Two layers, no middle tier:
  *
  *   1. RAW layer — every NPC as it appears in the source dataset, preserved
  *      verbatim. Served by the `/api/[chronicle]/raw/*` routes.
- *   2. CLEANED layer (this file) — raw NPCs collapsed by exact `name`. One
- *      cleaned record per unique name. Default for `/api/[chronicle]/npcs/*`
- *      and `/api/[chronicle]/monsters/*`.
+ *   2. CLEANED layer (this file) — raw NPCs collapsed by exact `name` and
+ *      `level`. One cleaned record per name and level. Default for
+ *      `/api/[chronicle]/npcs/*` and `/api/[chronicle]/monsters/*`.
  *
  * The older canonical-monsters / monster-groups stack is retired: monsters are
  * now simply `cleanedNpcs.filter(isMonsterType)`. There is no variants UI, no
  * `groupId`, no `otherVariants`.
  *
  * --- Grouping rule ---
- * Exact `name` string equality (case-sensitive, no trimming). No fuzzy match.
+ * Exact `name` string equality (case-sensitive, no trimming) and the same
+ * `level`. No fuzzy match. Known errors of this rule: `docs/data-normalizations.md`.
  *
  * --- Canonical selection priority (stable, deterministic) ---
  *   1. Prefer raw NPCs that have at least one spawn entry in `spawnlist.sql`
@@ -23,12 +24,12 @@
  *      consumers want).
  *   3. Tie-break by lowest raw `id` (already the established id convention).
  * If no candidate has spawns, step 1 degenerates and we fall through to step
- * 2, then step 3 — so every name-group still produces a canonical.
+ * 2, then step 3 — so every group still produces a canonical.
  *
  * --- Shape ---
  * A cleaned NPC is the canonical raw `Npc` with `mergedIds` / `mergedCount`
- * overwritten to reflect the whole name-group. Every other field comes from
- * the canonical — consumers see exactly one record per name.
+ * overwritten to reflect the whole group. Every other field comes from the
+ * canonical — consumers see exactly one record per name and level.
  *
  * --- Drops & spawns aggregation (built alongside cleaning) ---
  * Aggregated maps built here feed the `/npcs/[id]/drops` and
@@ -50,7 +51,7 @@ import type {
 } from "../types";
 
 export interface BuildCleanedNpcsResult {
-  /** One entry per unique raw NPC name. Sorted by canonical `id` ascending. */
+  /** One entry per raw NPC name and level. Sorted by canonical `id` ascending. */
   cleaned: Npc[];
   /** Map canonical id → cleaned NPC (fast point lookup). */
   cleanedById: Map<number, Npc>;

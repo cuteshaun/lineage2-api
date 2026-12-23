@@ -398,7 +398,3 @@ async function loadClassIdSymbolMap(
   }
   return map;
 }
-
-if (require.main === module) {
-  parseQuests().catch(console.error);
-}

@@ -17,8 +17,8 @@ export interface ChronicleDataConfig {
   generatedDir: string;
 }
 
-// Each chronicle's runtime paths are written as literal `path.join` calls so
-// Turbopack/NFT can statically scope the trace to subfolders of the project.
+// One explicit entry per chronicle: the `never` check below turns a missing
+// one into a compile error.
 function configFor(chronicle: Chronicle): ChronicleDataConfig {
   const root = process.cwd();
   switch (chronicle) {
@@ -36,9 +36,11 @@ function configFor(chronicle: Chronicle): ChronicleDataConfig {
 
 /**
  * Tools that run outside the repository root (the Hono dev server, the
- * explorer's static build) set `L2API_ROOT` to the repository root. Without
- * it, paths resolve from `process.cwd()` through the literal joins above, which
- * is what production relies on for file tracing — keep that branch as is.
+ * explorer's static build) set `L2API_ROOT` to the repository root. The data
+ * build sets it to a staging copy (`scripts/data-manifest.ts`). Without
+ * it, paths resolve from `process.cwd()`. Production relies on that: the
+ * function runs in its own folder, and `scripts/build-site.mjs` copies
+ * `data/generated` into it.
  */
 export function getChronicleDataConfig(
   chronicle: Chronicle

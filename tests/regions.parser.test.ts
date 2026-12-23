@@ -7,8 +7,8 @@ import {
 } from "@l2api/core";
 
 /**
- * M4 Stage 1 lockdown — verifies the build-time `parse-regions.ts`
- * artifact loaded into the runtime indexes:
+ * Verifies the `parse-regions.ts` artifact as loaded into the runtime
+ * indexes:
  *
  *   - Catalog has the 19 canonical Interlude regions, sorted by id,
  *     starting with "Talking Island Village" at id 0.
@@ -19,8 +19,8 @@ import {
  *   - Out-of-grid and missing-id inputs return `null` /
  *     `undefined`. There is no synthetic "Unknown" region.
  *
- * No public API surface is exercised here (Stage 2 lands the DTOs
- * and snapshots that will lock the externally-visible behavior).
+ * No public API surface is exercised here; `regions.snapshot.test.ts`
+ * and the spawn snapshots lock the externally visible behavior.
  */
 
 test("regions catalog has 19 entries, sorted by id, starting with Talking Island Village", () => {

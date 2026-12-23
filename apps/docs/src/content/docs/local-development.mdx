@@ -17,6 +17,8 @@ The generated JSON under `data/generated/interlude` is built from the datapack â
 
 ## Local setup
 
+You need Node.js 24 and pnpm. The exact versions are pinned in `package.json`.
+
 ```bash
 pnpm install
 pnpm dev
@@ -34,7 +36,11 @@ curl http://127.0.0.1:8787/api/interlude/items/57
 pnpm build:data
 ```
 
-This reads a local aCis Interlude datapack (configured in `scripts/chronicle-sources.ts`) and optional client DAT files. Neither is redistributed; after regenerating, the JSON diff is reviewed in the PR alongside any parser changes.
+This needs a local copy of the aCis Interlude datapack, which is not redistributed. Set `L2API_DATAPACK_INTERLUDE` to its folder.
+
+The build compares every source and every result with `data/sources/interlude.json` and changes nothing if something differs. If you changed a parser, `pnpm build:data --update-manifest` accepts the new result. Commit the JSON and the manifest together with the parser.
+
+**No datapack?** You can still fix a parser. Change only the code, leave the generated files as they are, and say in the pull request which values should change. `pnpm verify:data` fails then, which is expected: the maintainer rebuilds the dataset ([how it works](https://github.com/cuteshaun/lineage2-api/blob/main/docs/data-sources.md#contributing-without-the-datapack)).
 
 ## Checks
 
@@ -44,6 +50,7 @@ Before opening a PR:
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm verify:data
 ```
 
 PRs welcome on [GitHub](https://github.com/cuteshaun/lineage2-api).

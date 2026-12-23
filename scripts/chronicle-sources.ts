@@ -2,12 +2,15 @@ import path from "node:path";
 import type { Chronicle } from "@l2api/core";
 
 /**
- * Build-only XML source paths for a chronicle.
+ * Build-only source paths for a chronicle.
  *
- * These paths can escape the project root (e.g. `../aCis_382_...`) to point
- * at the upstream datapack checkout. They are intentionally separated from
- * `chronicle-config.ts` so that runtime code (route handlers, loaders) never
- * imports them: the datapack is not deployed.
+ * The datapack lies outside the repository. The paths are intentionally
+ * separated from `chronicle-config.ts` so that runtime code (route handlers,
+ * loaders) never imports them: the datapack is not deployed.
+ *
+ * Parsers take every path from here. The source manifest records all files
+ * below these paths (`data-manifest.ts`), so a path that a parser builds
+ * itself would be an input that nobody checks.
  */
 export interface ChronicleSources {
   itemsXmlDir: string;
@@ -39,6 +42,8 @@ export interface ChronicleSources {
   armorSetsXmlFile: string;
   /** Absolute path to the `skills/` XML directory in the upstream datapack. */
   skillsXmlDir: string;
+  /** Absolute path to `skillname-e.dat` (encrypted L2 client table): skill descriptions. */
+  skillNameDatFile: string;
   /** Absolute path to the `multisell/` XML directory in the upstream datapack. */
   multisellXmlDir: string;
   /** Absolute path to the `classes/` XML directory in the upstream datapack. */
@@ -98,236 +103,73 @@ export interface ChronicleSources {
   hennaGrpDatFile?: string;
 }
 
-interface SourceSpec {
-  itemsXmlDir: string[];
-  npcsXmlDir: string[];
-  spawnlistSqlFile: string[];
-  raidbossSpawnlistSqlFile: string[];
-  grandbossDataSqlFile: string[];
-  clientGrpFiles: {
-    etcitem: string[];
-    weapon: string[];
-    armor: string[];
-  };
-  iconsDir: string[];
-  recipesXmlFile: string[];
-  armorSetsXmlFile: string[];
-  skillsXmlDir: string[];
-  multisellXmlDir: string[];
-  classesXmlDir: string[];
-  spellbooksXmlFile: string[];
-  classIdEnumFile: string[];
-  buyListsXmlFile: string[];
-  questsScriptsDir: string[];
-  /** Optional — chronicles without a client questname DAT omit this. */
-  questNameDatFile?: string[];
-  /** Optional — chronicles without a regions XML omit this. */
-  mapRegionsXmlFile?: string[];
-  /** Optional — chronicles without a hunting-zone DAT omit this. */
-  huntingZoneDatFile?: string[];
-  /** Optional — chronicles without a hennas XML omit this. */
-  hennasXmlFile?: string[];
-  /** Optional — chronicles without a hennagrp DAT omit this. */
-  hennaGrpDatFile?: string[];
+interface Datapack {
+  /** What the datapack is and where it came from; copied into the manifest. */
+  source: string;
+  /** Environment variable with the folder of the local copy. */
+  envVar: string;
+  /** Folder used without the variable, relative to the repository root. */
+  defaultDir: string;
 }
 
-const SOURCE_SPECS: Record<Chronicle, SourceSpec> = {
+const DATAPACKS: Record<Chronicle, Datapack> = {
   interlude: {
-    itemsXmlDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "items",
-    ],
-    npcsXmlDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "npcs",
-    ],
-    spawnlistSqlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "sql",
-      "spawnlist.sql",
-    ],
-    raidbossSpawnlistSqlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "sql",
-      "raidboss_spawnlist.sql",
-    ],
-    grandbossDataSqlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "sql",
-      "grandboss_data.sql",
-    ],
-    clientGrpFiles: {
-      etcitem: ["data", "datapack", "interlude", "etcitemgrp.dat"],
-      weapon: ["data", "datapack", "interlude", "weapongrp.dat"],
-      armor: ["data", "datapack", "interlude", "armorgrp.dat"],
-    },
-    iconsDir: ["public", "icons"],
-    recipesXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "recipes.xml",
-    ],
-    armorSetsXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "armorSets.xml",
-    ],
-    skillsXmlDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "skills",
-    ],
-    multisellXmlDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "multisell",
-    ],
-    classesXmlDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "classes",
-    ],
-    spellbooksXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "spellbooks.xml",
-    ],
-    classIdEnumFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_gameserver",
-      "java",
-      "net",
-      "sf",
-      "l2j",
-      "gameserver",
-      "enums",
-      "actors",
-      "ClassId.java",
-    ],
-    buyListsXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "buyLists.xml",
-    ],
-    questsScriptsDir: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_gameserver",
-      "java",
-      "net",
-      "sf",
-      "l2j",
-      "gameserver",
-      "scripting",
-      "quests",
-    ],
-    // Configured for Interlude → questname-e.dat is required at build time.
-    questNameDatFile: ["data", "datapack", "interlude", "questname-e.dat"],
-    // Configured for Interlude → mapRegions.xml is required at build time.
-    mapRegionsXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "mapRegions.xml",
-    ],
-    // Configured for Interlude → huntingzone-e.dat is required at build time.
-    huntingZoneDatFile: ["data", "datapack", "interlude", "huntingzone-e.dat"],
-    // Configured for Interlude → hennas.xml is required at build time.
-    hennasXmlFile: [
-      "..",
-      "aCis_382_LATEST_STABLE",
-      "aCis_datapack",
-      "data",
-      "xml",
-      "hennas.xml",
-    ],
-    // Configured for Interlude → hennagrp-e.dat supplies display fields.
-    hennaGrpDatFile: ["data", "datapack", "interlude", "hennagrp-e.dat"],
+    source:
+      "aCis 382, Interlude/L2J_aCis/aCis_382_LATEST_STABLE from https://svn.code.sf.net/p/l2jopensource/projects, r1 of 2020-04-11",
+    envVar: "L2API_DATAPACK_INTERLUDE",
+    defaultDir: "../aCis_382_LATEST_STABLE",
   },
 };
 
-export function getChronicleSources(chronicle: Chronicle): ChronicleSources {
-  const spec = SOURCE_SPECS[chronicle];
-  if (!spec) {
-    throw new Error(`Unknown chronicle: ${chronicle}`);
-  }
-  const root = process.cwd();
+export function getDatapack(chronicle: Chronicle, repo = process.cwd()): Datapack & { dir: string } {
+  const datapack = DATAPACKS[chronicle];
+  return { ...datapack, dir: path.resolve(repo, process.env[datapack.envVar] || datapack.defaultDir) };
+}
+
+/** `datapack` contains `aCis_datapack` and `aCis_gameserver`. */
+function interludeSources(repo: string, datapack: string): ChronicleSources {
+  const xml = path.join(datapack, "aCis_datapack/data/xml");
+  const sql = path.join(datapack, "aCis_datapack/sql");
+  const java = path.join(datapack, "aCis_gameserver/java/net/sf/l2j/gameserver");
+  const client = path.join(repo, "data/datapack/interlude");
   return {
-    itemsXmlDir: path.join(root, ...spec.itemsXmlDir),
-    npcsXmlDir: path.join(root, ...spec.npcsXmlDir),
-    spawnlistSqlFile: path.join(root, ...spec.spawnlistSqlFile),
-    raidbossSpawnlistSqlFile: path.join(
-      root,
-      ...spec.raidbossSpawnlistSqlFile
-    ),
-    grandbossDataSqlFile: path.join(root, ...spec.grandbossDataSqlFile),
+    itemsXmlDir: path.join(xml, "items"),
+    npcsXmlDir: path.join(xml, "npcs"),
+    spawnlistSqlFile: path.join(sql, "spawnlist.sql"),
+    raidbossSpawnlistSqlFile: path.join(sql, "raidboss_spawnlist.sql"),
+    grandbossDataSqlFile: path.join(sql, "grandboss_data.sql"),
     clientGrpFiles: {
-      etcitem: path.join(root, ...spec.clientGrpFiles.etcitem),
-      weapon: path.join(root, ...spec.clientGrpFiles.weapon),
-      armor: path.join(root, ...spec.clientGrpFiles.armor),
+      etcitem: path.join(client, "etcitemgrp.dat"),
+      weapon: path.join(client, "weapongrp.dat"),
+      armor: path.join(client, "armorgrp.dat"),
     },
-    iconsDir: path.join(root, ...spec.iconsDir),
-    recipesXmlFile: path.join(root, ...spec.recipesXmlFile),
-    armorSetsXmlFile: path.join(root, ...spec.armorSetsXmlFile),
-    skillsXmlDir: path.join(root, ...spec.skillsXmlDir),
-    multisellXmlDir: path.join(root, ...spec.multisellXmlDir),
-    classesXmlDir: path.join(root, ...spec.classesXmlDir),
-    spellbooksXmlFile: path.join(root, ...spec.spellbooksXmlFile),
-    classIdEnumFile: path.join(root, ...spec.classIdEnumFile),
-    buyListsXmlFile: path.join(root, ...spec.buyListsXmlFile),
-    questsScriptsDir: path.join(root, ...spec.questsScriptsDir),
-    questNameDatFile: spec.questNameDatFile
-      ? path.join(root, ...spec.questNameDatFile)
-      : undefined,
-    mapRegionsXmlFile: spec.mapRegionsXmlFile
-      ? path.join(root, ...spec.mapRegionsXmlFile)
-      : undefined,
-    huntingZoneDatFile: spec.huntingZoneDatFile
-      ? path.join(root, ...spec.huntingZoneDatFile)
-      : undefined,
-    hennasXmlFile: spec.hennasXmlFile
-      ? path.join(root, ...spec.hennasXmlFile)
-      : undefined,
-    hennaGrpDatFile: spec.hennaGrpDatFile
-      ? path.join(root, ...spec.hennaGrpDatFile)
-      : undefined,
+    iconsDir: path.join(repo, "public/icons"),
+    recipesXmlFile: path.join(xml, "recipes.xml"),
+    armorSetsXmlFile: path.join(xml, "armorSets.xml"),
+    skillsXmlDir: path.join(xml, "skills"),
+    skillNameDatFile: path.join(client, "skillname-e.dat"),
+    multisellXmlDir: path.join(xml, "multisell"),
+    classesXmlDir: path.join(xml, "classes"),
+    spellbooksXmlFile: path.join(xml, "spellbooks.xml"),
+    classIdEnumFile: path.join(java, "enums/actors/ClassId.java"),
+    buyListsXmlFile: path.join(xml, "buyLists.xml"),
+    questsScriptsDir: path.join(java, "scripting/quests"),
+    questNameDatFile: path.join(client, "questname-e.dat"),
+    mapRegionsXmlFile: path.join(xml, "mapRegions.xml"),
+    huntingZoneDatFile: path.join(client, "huntingzone-e.dat"),
+    hennasXmlFile: path.join(xml, "hennas.xml"),
+    hennaGrpDatFile: path.join(client, "hennagrp-e.dat"),
   };
+}
+
+export function getChronicleSources(chronicle: Chronicle, repo = process.cwd()): ChronicleSources {
+  const { dir } = getDatapack(chronicle, repo);
+  switch (chronicle) {
+    case "interlude":
+      return interludeSources(repo, dir);
+    default: {
+      const _exhaustive: never = chronicle;
+      throw new Error(`Unknown chronicle: ${_exhaustive}`);
+    }
+  }
 }

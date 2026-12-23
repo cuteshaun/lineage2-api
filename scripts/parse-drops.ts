@@ -251,8 +251,3 @@ export async function parseDrops(
 
   return allDrops;
 }
-
-// Run directly
-if (require.main === module) {
-  parseDrops().catch(console.error);
-}

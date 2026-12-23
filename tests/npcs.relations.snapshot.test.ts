@@ -10,7 +10,7 @@ import { GET as spawnsGET } from "@l2api/api/routes/[chronicle]/npcs/[id]/spawns
  *
  * Fixtures:
  *  - **Grim Wolf (22001)** — 10 drop entries + 8 spawn rows.
- *    Lvl 25, well-known monster cited by `src/app/page.tsx`.
+ *    Lvl 25, a well-known monster that the docs use as an example.
  *    Locks the multi-spawn list shape and the drops categorization.
  *  - **Darin (30048)** — 1 spawn row, Talking Island.
  *    Locks the single-spawn shape and serves as a non-monster NPC

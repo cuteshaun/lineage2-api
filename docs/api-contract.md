@@ -8,8 +8,8 @@ broader API overview in [`api.md`](./api.md). It is the reference for:
 - the rounding / normalization rules applied at the DTO layer,
 - how this contract is mechanically enforced (snapshot tests).
 
-The single source of truth for actual behavior is the snapshot suite at
-`tests/items.snapshot.test.ts` plus the captured fixtures in
+The single source of truth for actual behavior is the snapshot suites
+`tests/*.snapshot.test.ts` plus the captured fixtures in
 `tests/__snapshots__/`. Anything documented here that contradicts a fixture
 is wrong; the fixture wins.
 
@@ -17,8 +17,8 @@ is wrong; the fixture wins.
 
 | Layer | Files | Role |
 |---|---|---|
-| **Public API** (contract) | `src/lib/api/dto/*.ts` (`ItemDetailDto`, `SaVariantDto`, `SkillSummaryDto`, …), API responses under `/api/[chronicle]/...` | What consumers depend on. Stable shape, normalized values, deduplicated where appropriate. |
-| **Raw / generated** (engine truth) | `data/generated/interlude/*.json` produced by `pnpm build:data` from aCis XML. The internal `Skill`, `Item`, `Npc`, `NpcDrops`, `Recipe` types in `src/lib/types.ts`. | Faithful to the engine. Not a contract. May change shape as the parser improves. **Not guaranteed to consumers.** Do not couple to it. |
+| **Public API** (contract) | `packages/core/src/api/dto/*.ts` (`ItemDetailDto`, `SaVariantDto`, `SkillSummaryDto`, …), API responses under `/api/[chronicle]/...` | What consumers depend on. Stable shape, normalized values, deduplicated where appropriate. |
+| **Raw / generated** (engine truth) | `data/generated/interlude/*.json` produced by `pnpm build:data` from aCis XML. The internal `Skill`, `Item`, `Npc`, `NpcDrops`, `Recipe` types in `packages/core/src/types.ts`. | Faithful to the engine. Not a contract. May change shape as the parser improves. **Not guaranteed to consumers.** Do not couple to it. |
 
 DTOs are allowed to: deduplicate, normalize (round / collapse), reshape,
 and enrich with already-generated metadata. DTOs must not invent mechanics
@@ -108,8 +108,8 @@ groups are never emitted.
 | `crafting?: CraftingInfoDto` | Item is a recipe scroll |
 | `craftedBy?: CraftedByDto[]` | Item is produced by one or more recipes |
 | `partOfSets?: ArmorSetDetailDto[]` | Item is listed as a piece in one or more armor sets. **Plural** — one item (Tallum Helmet 547) can belong to several sets (Heavy / Light / Robe). Order is the natural set-id order. Each entry is the **full** armor-set detail — pieces with icons, bonus skill resolved, optional shield + enchant6 bonuses — so consumers can render the set in place without a second round-trip. The catalog endpoint (`GET /api/[chronicle]/armor-sets`) returns the same shape; there is no per-id detail endpoint. |
-| `exchangeFrom?: ExchangeOptionDto[]` | Mammon exchanges that *produce* this item — answers "how do I obtain this?" Present on unsealed A/S armor + accessories. Plural by contract; current Mammon dataset is 1:1. |
-| `exchangeFor?: ExchangeOptionDto[]` | Mammon exchanges that *consume* this item as an ingredient — answers "what can I exchange this for?" Present on sealed A/S armor + accessories. Plural by contract. |
+| `exchangeFrom?: ExchangeOptionDto[]` | Exchanges that *produce* this item — answers "how do I obtain this?" Covers the multisell files listed under [Scope](#scope): Blacksmith of Mammon (A and S grade), town blacksmiths (B grade), Apella traders, Luxury Shop. Plural: an item can have several. |
+| `exchangeFor?: ExchangeOptionDto[]` | The same exchanges seen from the other side: the ones that *consume* this item — answers "what can I exchange this for?" |
 | `usedAsSpellbook?: SpellbookSkillDto` | Present only when the item is a spellbook (entry in `data/xml/spellbooks.xml`). Single-valued — each spellbook teaches exactly one skill in source data. Carries `skillId`, `skillName`, `iconFile`, and `learnedBy: ClassRefDto[]` (every class that learns *any* level of the skill). |
 | `soldBy?: ShopOfferDto[]` | Direct merchants selling this item for Adena. Sourced from `buyLists.xml`. Sorted by `price` ascending then NPC id. Distinct from `exchangeFrom` (multi-ingredient exchange) — the two never overlap. |
 | `rewardedByQuests?: RewardedByQuestDto[]` | Quests that grant this item as a final reward, paired with the per-quest count. Each row is `{ quest: QuestRefDto, count: number }`. Sorted by `quest.id` ascending. **Adena (item 57) is included** via the `q.rewards.adena` scalar — when the player opens the Adena item page they see every quest that grants Adena with the per-quest amount as `count`. For ordinary items `count` comes from the matching `q.rewards.items[].count` row (always ≥ 1; current Interlude data ranges 1–500). Inherits the same heuristic-extraction limitations as `QuestRewardsDto` — quests whose final-reward call doesn't land in the proximity window are silently absent. |
@@ -157,7 +157,7 @@ Reference fixtures:
 
 ## Rounding / normalization rules at the DTO layer
 
-Applied inside `resolveSkill` ([`src/lib/api/dto/item.ts`](../src/lib/api/dto/item.ts)):
+Applied inside `resolveSkill` ([`packages/core/src/api/dto/skill.ts`](../packages/core/src/api/dto/skill.ts)):
 
 - **`add` effect values** — clean to integer when `|value| >= 1`, otherwise keep one decimal. Examples: `32.05 → 32`, `248.56 → 249`, `0.54 → 0.5`.
 - **`mul` effect values** — passed through raw. The percent delta is computed at the rendering layer (`Math.round((v - 1) * 100)`).
@@ -452,7 +452,7 @@ they are), not as imperative steps. The numbered ordering reflects the DAT's
 | `stepIndex` | number | 1-based step index, matching the DAT record header. Entries are ordered ascending by this field. |
 | `title` | string | Short journal label the client displays (e.g. `"Delivery of Love Letters"`). |
 | `description` | string | Full prose journal text the client shows when the step is active. **Carried verbatim** — including literal `\n` characters for line breaks. Truncation is a UI concern, not an API one. |
-| `completionNpc` | `NpcRefDto \| null` | Resolved completion NPC for the step. Resolution matches against both the bare NPC `name` (e.g. `"Roxxy"`) and the client-display `"<title> <name>"` form (e.g. `"Gatekeeper Roxxy"`); the index entry that prevails for a given lookup string is documented in `cleanedNpcByName` (see `src/lib/data/indexes.ts`). `null` when the DAT step record has no NPC slot (multi-objective steps occasionally omit it) OR the supplied name doesn't match a known NPC in the chronicle. |
+| `completionNpc` | `NpcRefDto \| null` | Resolved completion NPC for the step. Resolution matches against both the bare NPC `name` (e.g. `"Roxxy"`) and the client-display `"<title> <name>"` form (e.g. `"Gatekeeper Roxxy"`); the index entry that prevails for a given lookup string is documented in `cleanedNpcByName` (see `packages/core/src/data/indexes.ts`). `null` when the DAT step record has no NPC slot (multi-objective steps occasionally omit it) OR the supplied name doesn't match a known NPC in the chronicle. |
 
 Across the current Interlude dataset: **2049 journal entries across 329 quests, 1857 (~91%) carry a resolved `completionNpc`**. The unresolved ~9% mostly fall into two buckets: multi-objective steps (no NPC slot at all) and DAT names that point at NPCs not present in the cleaned set (e.g. dynamically-spawned story NPCs). Both cases honestly land as `null` rather than guess.
 
@@ -626,13 +626,13 @@ Compact reference to a player-facing L2 hunting / map location. Used by:
 | `name` | string | Human-readable location name (e.g. `"Cruma Tower"`, `"Ant Nest"`, `"Sea of Spores"`, `"Tower of Insolence"`). Whitespace-normalized at the public DTO boundary — leading/trailing spaces are trimmed and runs of internal whitespace collapsed to a single space. The generated `huntingzones.json` artifact preserves the source spelling verbatim; raw endpoints surface those names as-is. |
 | `minLevel` | number \| null | Recommended player level from the DAT. `null` for towns and other non-combat areas where the source value is `0` (normalized — `0` is the engine's "no level constraint" sentinel, not a real recommendation). |
 
-**Important semantics — center anchors, not polygons.** Each catalog entry carries a single `(x, y, z)` center point. Spawn / detail resolution against a coordinate uses **nearest-anchor with a fixed 10000 game-unit 2D threshold** (Z is ignored), implemented in [`src/lib/data/indexes.ts`](../src/lib/data/indexes.ts) as `resolveLocationForCoordinate`. This is a **player-facing approximation, not a geometric containment check** — a spawn that sits between two anchors gets the closer one regardless of which polygonal area a player would say it belongs to. Coordinates farther than 10000 units from every anchor resolve to `null` rather than being snapped to the nearest distant anchor.
+**Important semantics — center anchors, not polygons.** Each catalog entry carries a single `(x, y, z)` center point. Spawn / detail resolution against a coordinate uses **nearest-anchor with a fixed 10000 game-unit 2D threshold** (Z is ignored), implemented in [`packages/core/src/data/indexes.ts`](../packages/core/src/data/indexes.ts) as `resolveLocationForCoordinate`. This is a **player-facing approximation, not a geometric containment check** — a spawn that sits between two anchors gets the closer one regardless of which polygonal area a player would say it belongs to. Coordinates farther than 10000 units from every anchor resolve to `null` rather than being snapped to the nearest distant anchor.
 
 **Territory catch-alls dropped at parse time.** `huntingzone-e.dat` ships ~11 entries with `(x=0, y=0, z=0)` ("Dion Territory", "Aden Territory", etc.). These overlap the `mapRegions` table and have no spatial anchor — the parser drops them entirely, so they appear in neither the catalog nor any spawn / detail resolution.
 
 **Complementary to `RegionRef`, not a replacement.** Regions name the engine's death-teleport town (M4); locations name the local hunting ground (M7). A monster in the Outlaw Forest resolves to *Town of Schuttgart* on `primaryRegion` and *Outlaw Forest* on `primaryLocation`. `primaryRegion` stays coarse and independent of `primaryLocation`; the override carve-out below applies only to `primaryLocation`, never to `primaryRegion`.
 
-**Override carve-out for `primaryLocation?` on NPC / Monster detail.** A small, audit-justified set of NPCs may opt out of the 2D nearest-anchor rule for their public `primaryLocation?` in `/npcs/[id]` and `/monsters/[id]` responses. The override is applied **only** in `toNpcDetailDto`; every other surface — the locations catalog, `EnrichedSpawnDto.location`, the raw endpoints, and `QuestDetailDto.primaryLocation?` — uses the unmodified resolver. Each entry corresponds to a verified case where the dungeon a boss inhabits has its center anchor at the entrance (often >10000 units from the deepest spawn) while a surface anchor sits closer in 2D, so the resolver picks the surface area instead. Returning the player-known dungeon name is more honest than returning either the surface anchor or `null`. Adding entries requires audit evidence (anchor distances, proof of the resolver mis-match, link from these docs); the map is not a general curation channel. **Current entries:** NPC `29001` *Queen Ant* → zone `34` *The Ant Nest*. See `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in [`src/lib/api/dto/location.ts`](../src/lib/api/dto/location.ts).
+**Override carve-out for `primaryLocation?` on NPC / Monster detail.** A small, audit-justified set of NPCs may opt out of the 2D nearest-anchor rule for their public `primaryLocation?` in `/npcs/[id]` and `/monsters/[id]` responses. The override is applied **only** in `toNpcDetailDto`; every other surface — the locations catalog, `EnrichedSpawnDto.location`, the raw endpoints, and `QuestDetailDto.primaryLocation?` — uses the unmodified resolver. Each entry corresponds to a verified case where the dungeon a boss inhabits has its center anchor at the entrance (often >10000 units from the deepest spawn) while a surface anchor sits closer in 2D, so the resolver picks the surface area instead. Returning the player-known dungeon name is more honest than returning either the surface anchor or `null`. Adding entries requires audit evidence (anchor distances, proof of the resolver mis-match, link from these docs); the map is not a general curation channel. **Current entries:** NPC `29001` *Queen Ant* → zone `34` *The Ant Nest*. See `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in [`packages/core/src/api/dto/location.ts`](../packages/core/src/api/dto/location.ts).
 
 There is **no synthetic "Unknown" location**. Out-of-threshold coordinates resolve to `null`; chronicles that ship no `huntingzone-e.dat` produce empty `locations` lists and `null` everywhere downstream.
 
@@ -646,7 +646,7 @@ Returned by `GET /api/[chronicle]/npcs/[id]/spawns` and the cleaned-monster sibl
 | `x`, `y`, `z` | number | World coordinates. |
 | `heading` | number | Facing direction (engine units). |
 | `respawnDelay` | number | Seconds. `0` for grandboss rows = "engine-driven, source is silent" (not "instant"); same caveat applies to raidboss rows where `spawn_time = 0`. |
-| `respawnRandom` | number | Seconds. |
+| `respawnRandom` | number | Seconds, in both directions: the respawn time is `respawnDelay` plus or minus up to this value. |
 | `periodOfDay` | number | `0`/`1`/`2` from `spawnlist.sql`; `0` ("Any") for raidboss/grandboss rows that don't carry the column. |
 | `region` | `RegionRefDto \| null` | Resolved via `(x >> 15) + 4`, `(y >> 15) + 8` against the chronicle's `mapRegions.xml` tile grid. **Always present**, never omitted — `null` is the honest signal for unmapped grid cells, out-of-grid coords, or chronicles without a regions XML. The raw equivalent at `/api/[chronicle]/raw/monsters/[id]/spawns` does **not** carry this field; raw stays close to engine truth. |
 | `location` | `LocationRefDto \| null` | Resolved via nearest-anchor against `huntingzone-e.dat` centers within a fixed 10000 game-unit 2D threshold (see `LocationRefDto` semantics above). **Always present**, never omitted — `null` is the honest signal for out-of-threshold coords or chronicles without a `huntingzone-e.dat`. The raw spawn endpoints do **not** carry this field. |
@@ -671,7 +671,7 @@ Same shape as `primaryRegion?`, applied against the M7 hunting-zone catalog inst
 - **Aggregation**: count occurrences of each non-null resolved location across the spawns. Resolution uses the same nearest-anchor-with-threshold rule as `EnrichedSpawnDto.location` (see `LocationRefDto` above).
 - **Selection**: most frequent location wins (mode by location id).
 - **Tiebreak**: lowest location id wins on equal counts. Stable / deterministic / locked by snapshot.
-- **Override carve-out (NPC / Monster detail only)**: a small allow-list (`PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in [`src/lib/api/dto/location.ts`](../src/lib/api/dto/location.ts)) maps specific NPC ids to a fixed hunting-zone id, bypassing the resolver. Applies only to `/npcs/[id]` and `/monsters/[id]` responses (both use the same DTO function). `QuestDetailDto.primaryLocation?`, `EnrichedSpawnDto.location`, the locations catalog, and the raw endpoints are unaffected. Current entry: NPC `29001` *Queen Ant* → zone `34` *The Ant Nest* — verified failure of the 2D nearest-anchor rule (Wasteland 8845 units beats The Ant Nest 12846 units). See the `LocationRefDto` section above for the audit policy.
+- **Override carve-out (NPC / Monster detail only)**: a small allow-list (`PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in [`packages/core/src/api/dto/location.ts`](../packages/core/src/api/dto/location.ts)) maps specific NPC ids to a fixed hunting-zone id, bypassing the resolver. Applies only to `/npcs/[id]` and `/monsters/[id]` responses (both use the same DTO function). `QuestDetailDto.primaryLocation?`, `EnrichedSpawnDto.location`, the locations catalog, and the raw endpoints are unaffected. Current entry: NPC `29001` *Queen Ant* → zone `34` *The Ant Nest* — verified failure of the 2D nearest-anchor rule (Wasteland 8845 units beats The Ant Nest 12846 units). See the `LocationRefDto` section above for the audit policy.
 - **Omission**: the field is **truly optional** (omitted, not `null`) when the NPC has no spawns at all OR every spawn falls outside the 10000-unit threshold of every anchor *and* no override entry exists OR the chronicle ships no `huntingzone-e.dat`. Same omission semantics as `primaryRegion?`.
 
 Read `primaryLocation` as "the player-facing hunting ground this NPC is most-often found in" — *Cruma Tower*, *Ant Nest*, *Sea of Spores*, etc. Complementary to `primaryRegion?`, which still answers "the in-game town this NPC is associated with".
@@ -730,13 +730,13 @@ Item-side cross-link fixtures (in `tests/items.snapshot.test.ts`):
 
 ## Grouping and deduplication
 
-- **SA variant grouping** lives in [`src/lib/data/indexes.ts`](../src/lib/data/indexes.ts) (`buildSaIndex` block). Base weapon match: exact name, falling back to apostrophe-normalized comparison (handles `"Heaven's Divider"` ↔ `"Heavens Divider - X"`).
+- **SA variant grouping** lives in `buildIndexes` in [`packages/core/src/data/indexes.ts`](../packages/core/src/data/indexes.ts). Base weapon match: exact name, falling back to apostrophe-normalized comparison (handles `"Heaven's Divider"` ↔ `"Heavens Divider - X"`).
 - **Variant dedup**: when the source dataset contains two items with the same SA name (e.g. C4-legacy `Carnage Bow - Critical Bleed` at id 4831 vs. Interlude `Carnage Bow - Critical Bleed` at id 5609), we keep the entry with more resolved skill signal; ties broken by higher itemId.
 - **Polearm bases** (with intrinsic class passive `itemSkill: "3599-1"`) qualify as SA bases — the base predicate is `!name.includes(" - ")`, not `itemSkill === null`.
 
 ## What we deliberately don't expose
 
-- Internal raw `Skill` / `Item` / `Npc` types from `src/lib/types.ts` — those are parser output, not contract.
+- Internal raw `Skill` / `Item` / `Npc` types from `packages/core/src/types.ts` — those are parser output, not contract.
 - Raw XML attributes the parser captures but doesn't surface (e.g. `effectRange`, `castRange`, `magicLevel` may be exposed on `SkillSummaryDto` selectively but full Skill state is not promised).
 - Skill `<effect>` blocks (DamOverTime, Stun, Slow magnitudes) — out of scope per [`AGENTS.md`](../AGENTS.md). Description text from `skillname-e.dat` is the player-facing surface for those; structured data is not parsed.
 - Speculative editorial text. We don't fabricate descriptions for SAs whose source data carries no usable signal — they render with just their `saName` plus whatever structured fields apply.
@@ -744,15 +744,14 @@ Item-side cross-link fixtures (in `tests/items.snapshot.test.ts`):
 ## What's *not* on the contract yet
 
 - `ItemListDto` (the list endpoint shape) is fixture-locked but minimally documented above; expand here if/when consumer feedback warrants.
-- NPC and drop endpoints are stable in practice but aren't covered by this snapshot suite. Adding fixtures for them is a separate follow-up.
 
 ## Versioning
 
 - Snapshot tests are the mechanical enforcement. Any DTO shape change must:
-  1. Update `tests/__snapshots__/items.snapshot.test.ts.snap` in the same PR.
+  1. Update the affected snapshots in `tests/__snapshots__/` in the same PR.
   2. Update this doc if the change touches a stable field.
   3. Carry an explicit comment on the PR explaining the breaking nature, if any.
-- The 12 representative items in `tests/items.snapshot.test.ts` cover every enrichment path. Add new fixtures when a new code path is introduced (e.g. a new SA enrichment family).
+- The representative items in `tests/items.snapshot.test.ts` cover every enrichment path. Add new fixtures when a new code path is introduced (e.g. a new SA enrichment family).
 - We do not currently version the API publicly. Until a `v1` is tagged, the contract above is a working contract — stable in practice, not guaranteed across major refactors.
 
 ## Adding a fixture
@@ -768,56 +767,42 @@ pnpm test -- -u
 # 5. Commit both files.
 ```
 
-## OpenAPI / Zod migration roadmap
+## OpenAPI and Zod
 
-The contract is enforced today by hand-written TypeScript interfaces
-in `src/lib/api/dto/*.ts` plus snapshot fixtures under
-`tests/__snapshots__/`. The long-term direction is a generated
-OpenAPI spec backed by Zod schemas, but full migration is risky
-to do in one shot and is being staged in three phases.
+The contract is enforced by hand-written TypeScript interfaces in
+`packages/core/src/api/dto/*.ts` plus the snapshot fixtures under
+`tests/__snapshots__/`. The OpenAPI document (`docs/openapi.json`) is
+generated from Zod schemas by `pnpm openapi`, committed, and served at
+`GET /api/openapi.json`.
 
-**Phase A (landed)** — eight small DTOs have parallel Zod schemas in
-[`src/lib/api/schemas.ts`](../src/lib/api/schemas.ts):
-`NpcRefDto`, `ClassRefDto`, `QuestRefDto`, M4's `RegionRefDto` and
-`EnrichedSpawnDto`, M5's `QuestClientJournalEntryDto`, M7's
-`LocationRefDto`, and M8's `HennaSummaryDto`. Each schema carries a
-compile-time
+**Small DTOs** have Zod schemas in
+[`packages/core/src/api/schemas.ts`](../packages/core/src/api/schemas.ts):
+`NpcRefDto`, `ClassRefDto`, `QuestRefDto`, `RegionRefDto`,
+`EnrichedSpawnDto`, `QuestClientJournalEntryDto`, `LocationRefDto` and
+`HennaSummaryDto`. Each schema carries a compile-time
 `Expect<Equals<z.infer<typeof Schema>, ExistingDto>>` assertion, so
 any drift between the schema and the hand-written interface fails
-`pnpm typecheck`. The OpenAPI document (`docs/openapi.json`) is
-regenerated by `pnpm openapi`. The schemas file is **not imported
-by route handlers**, so Zod stays out of the runtime lambda bundle.
-Public response shapes are unchanged by Phase A — schemas are an
-additive type-system safety net, not a runtime validator.
+`pnpm typecheck`.
 
-**Endpoint-level path coverage (landed)** —
-`scripts/audit/generate-openapi.ts` registers every public route
-under `src/app/api/[chronicle]/` with its path/query parameters,
+**Every public route** is registered in
+`scripts/audit/generate-openapi.ts` with its path/query parameters,
 the `{ data }` / `{ data, meta }` envelopes, and the shared
 `{ error, status }` error schema. List/summary, drop, item-source,
 shop, meta-count, raw-spawn, and henna-detail schemas are **exact**
 and carry the same compile-time `Equals` assertions (checked by
-`pnpm typecheck:scripts`). The large detail schemas (`ItemDetail`,
-`NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`, `RawNpc`)
-are **approximate**: they document the stable top-level fields and
-set `additionalProperties: true` pending Phase B.
+`pnpm typecheck:scripts`).
 
-**Phase B (deferred)** — migrate the larger DTOs (`ItemDetailDto`,
-`NpcDetailDto`, `QuestDetailDto`, etc.) one at a time and switch
-their TypeScript types to `z.infer<typeof ...>`, making schemas the
-source of truth. Each migration must pass the existing snapshot
-suite without diff. Routes still don't validate at runtime.
+**Not exact yet:** the large detail schemas (`ItemDetail`,
+`NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`, `RawNpc`) are
+**approximate**: they document the stable top-level fields and set
+`additionalProperties: true`. Making them exact is task 2.8 of the
+[roadmap](./roadmap.md#phase-2-find-things).
 
-**Phase C (deferred)** — replace the approximate detail schemas in
-the spec with the exact Phase-B schemas. The document is already
-published at runtime via `GET /api/openapi.json` with full path
-coverage, so Phase C is purely a precision pass on
-`components.schemas` — not about distribution.
-
-The roadmap is intentionally conservative: snapshots remain the
-authoritative regression detector through all three phases. A bug
-in the schemas can't ship a wrong response shape because the DTO
-mappers don't consume them yet.
+The schemas are **not imported by route handlers**, so Zod stays out of
+the API function's bundle, and responses are not validated at runtime.
+Snapshots remain the authoritative regression detector: a bug in the
+schemas can't ship a wrong response shape, because the DTO mappers don't
+consume them.
 
 ## v1 contract
 
@@ -829,6 +814,7 @@ so consumers and future contributors share one baseline.
 
 - **Field names and types** on every DTO documented in this file are snapshot-locked. Removing or renaming a field, or narrowing its type, is a breaking change requiring a major-version bump.
 - **Response envelopes** are stable: single-entity responses are `{ data: T }`; list responses are `{ data: T[], meta: { total, limit, offset } }`; errors are `{ error: string, status: number }`. The `meta.total` field is always present on list endpoints, even when pagination is disabled (in which case `total === data.length` and `limit === total`).
+- **Query parameters** documented in [`api.md`](./api.md#list-endpoint-query-params) are stable. An invalid value answers `400`. A parameter the endpoint does not know is ignored.
 - **The raw / public boundary** is stable. Raw endpoints (`/api/[chronicle]/raw/...`) carry no DTO enrichment fields and never gain them in v1.x. Cleaned-layer fields like `region`, `location`, `primaryRegion?`, `primaryLocation?`, `startsQuests` stay on the cleaned layer only.
 - **Optional / nullable disclosure rules** are stable. Documented `null`s are returned as `null`, never silently omitted. Documented optional fields are omitted when their underlying source is empty, never returned as empty arrays or `null`.
 
@@ -836,6 +822,7 @@ so consumers and future contributors share one baseline.
 
 - **Adding new optional fields** to existing DTOs.
 - **Adding new endpoints**.
+- **Adding query parameters.** A parameter that is ignored today may get a meaning, so clients must not send undocumented ones.
 - **Widening enum-like string sets** (e.g. another `npcType` value if a chronicle introduces one).
 - **Tightening or improving heuristic extraction** (e.g. recovering more quest-reward rows) — the field shape is stable, the *coverage* may grow.
 - **Adding fixtures** to the snapshot suite.
@@ -867,4 +854,4 @@ and should not be pinned by external consumers:
 
 - [`api.md`](./api.md) — external-facing API overview (endpoints, query params, examples).
 - [`AGENTS.md`](../AGENTS.md) — project-wide engineering principles, scope, and out-of-scope notes.
-- [`openapi.json`](./openapi.json) — auto-generated OpenAPI 3.0.3 spec covering every public route; detail-DTO schemas are approximate pending Phase B. Regenerate with `pnpm openapi`.
+- [`openapi.json`](./openapi.json) — auto-generated OpenAPI 3.0.3 spec covering every public route; detail-DTO schemas are approximate until task 2.8 of the [roadmap](./roadmap.md). Regenerate with `pnpm openapi`.

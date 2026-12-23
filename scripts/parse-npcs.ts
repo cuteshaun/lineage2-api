@@ -246,8 +246,9 @@ function transformNpc(raw: XmlNode, sourceFile: string): Npc | null {
   return {
     id,
     // Every raw NPC is a single-record "merge" of itself. The cleaned layer
-    // in `src/lib/data/cleaned-npcs.ts` overwrites these fields on records
-    // that absorb same-name siblings; raw records always see [id] / 1.
+    // in `packages/core/src/data/cleaned-npcs.ts` overwrites these fields on
+    // records that absorb others with the same name and level; raw records
+    // always see [id] / 1.
     mergedIds: [id],
     mergedCount: 1,
     name,
@@ -419,9 +420,4 @@ export async function parseNpcs(
   console.log(`  Duplicates:      ${duplicates}`);
 
   return npcs;
-}
-
-// Run directly
-if (require.main === module) {
-  parseNpcs().catch(console.error);
 }

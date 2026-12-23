@@ -36,14 +36,6 @@ function getNum(node: XmlNode, attr: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function getBool(node: XmlNode, attr: string): boolean | null {
-  const v = node[attr];
-  if (v == null) return null;
-  if (v === true || v === "true") return true;
-  if (v === false || v === "false") return false;
-  return null;
-}
-
 /**
  * Parse `<table>` entries into a map of name → number[].
  * Table values are space-separated inside the text content.
@@ -372,9 +364,7 @@ export async function parseSkills(
     .filter((f) => f.endsWith(".xml"))
     .sort();
 
-  const iconIndex = buildSkillIconIndex(
-    path.join(process.cwd(), "public", "icons")
-  );
+  const iconIndex = buildSkillIconIndex(sources.iconsDir);
 
   const allSkills: Skill[] = [];
   for (const file of files) {
@@ -388,25 +378,14 @@ export async function parseSkills(
   }
 
   // Merge descriptions from skillname-e.dat (client-side English descriptions)
-  const skillnameDat = path.join(
-    process.cwd(),
-    "data",
-    "datapack",
-    "interlude",
-    "skillname-e.dat"
-  );
   let descCount = 0;
-  if (fs.existsSync(skillnameDat)) {
-    const descriptions = await parseSkillDescriptions(skillnameDat);
-    for (const skill of allSkills) {
-      const desc = descriptions.get(`${skill.id}-${skill.level}`);
-      if (desc) {
-        skill.description = desc;
-        descCount++;
-      }
+  const descriptions = await parseSkillDescriptions(sources.skillNameDatFile);
+  for (const skill of allSkills) {
+    const desc = descriptions.get(`${skill.id}-${skill.level}`);
+    if (desc) {
+      skill.description = desc;
+      descCount++;
     }
-  } else {
-    console.warn(`[parse-skills] skillname-e.dat not found, skipping descriptions`);
   }
 
   const distinctIds = new Set(allSkills.map((s) => s.id));
@@ -428,8 +407,4 @@ export async function parseSkills(
   console.log(`  With description: ${descCount}`);
 
   return allSkills;
-}
-
-if (require.main === module) {
-  parseSkills().catch(console.error);
 }

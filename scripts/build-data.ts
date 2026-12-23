@@ -1,3 +1,14 @@
+/**
+ * Builds the dataset of a chronicle from its sources:
+ *
+ *   pnpm build:data                     build, compare with the manifest, replace
+ *   pnpm build:data --update-manifest   the same, but accept the differences
+ *
+ * A build that fails or is killed cannot lose the dataset
+ * (`data-publication.ts`). Where the sources come from is described in
+ * `docs/data-sources.md`.
+ */
+import path from "node:path";
 import { parseItems } from "./parse-items";
 import { parseNpcs } from "./parse-npcs";
 import { parseDrops } from "./parse-drops";
@@ -14,30 +25,34 @@ import { parseRegions } from "./parse-regions";
 import { parseHuntingZones } from "./parse-huntingzones";
 import { parseHennas } from "./parse-hennas";
 import { getChronicleSources } from "./chronicle-sources";
+import { buildDataset, manifestPath } from "./data-manifest";
+import { UnfinishedReplacement } from "./data-publication";
 import {
   isChronicle,
   SUPPORTED_CHRONICLES,
   type Chronicle,
 } from "@l2api/core";
 
-function parseChronicleArg(): Chronicle {
-  const arg = process.argv.find((a) => a.startsWith("--chronicle="));
-  if (!arg) return "interlude";
-
-  const value = arg.slice("--chronicle=".length);
-  if (!isChronicle(value)) {
-    console.error(
-      `[build-data] Unknown chronicle: "${value}". Supported: ${SUPPORTED_CHRONICLES.join(", ")}`
-    );
-    process.exit(1);
+function parseArgs(): { chronicle: Chronicle; updateManifest: boolean } {
+  let chronicle: Chronicle = "interlude";
+  let updateManifest = false;
+  for (const arg of process.argv.slice(2)) {
+    const value = arg.startsWith("--chronicle=") ? arg.slice("--chronicle=".length) : null;
+    if (arg === "--update-manifest") {
+      updateManifest = true;
+    } else if (value !== null && isChronicle(value)) {
+      chronicle = value;
+    } else {
+      throw new Error(
+        `Unknown argument: ${arg}. Use --chronicle=<${SUPPORTED_CHRONICLES.join("|")}> and --update-manifest.`
+      );
+    }
   }
-  return value;
+  return { chronicle, updateManifest };
 }
 
-async function main() {
-  const chronicle = parseChronicleArg();
-  console.log(`[build-data] Building chronicle: ${chronicle}\n`);
-
+/** Runs all parsers. Later ones read what earlier ones wrote. */
+async function generate(chronicle: Chronicle): Promise<void> {
   const start = Date.now();
 
   const items = await parseItems(chronicle);
@@ -49,9 +64,6 @@ async function main() {
   const drops = await parseDrops(chronicle);
   console.log();
 
-  // Spawns are generated alongside the other datasets but are NOT yet
-  // wired into any public API route or runtime index. First iteration is
-  // foundation-only — see `parse-spawns.ts`.
   const spawns = await parseSpawns(chronicle);
   console.log();
 
@@ -84,21 +96,20 @@ async function main() {
     ? await parseQuestName(chronicle)
     : new Map();
 
-  // regions.json follows the same configured-vs-skip pattern. Stage 1
-  // of M4: emit the artifact only — no DTO/route changes yet.
+  // regions.json follows the same configured-vs-skip pattern.
   console.log();
   const regions = questNameSources.mapRegionsXmlFile
     ? await parseRegions(chronicle)
     : null;
 
-  // huntingzones.json — M7 Stage 1. Same pattern as questname/regions:
+  // huntingzones.json: same pattern as questname/regions:
   // configured ⇒ required at build time, unconfigured ⇒ skip.
   console.log();
   const huntingZones = questNameSources.huntingZoneDatFile
     ? await parseHuntingZones(chronicle)
     : null;
 
-  // hennas.json — M8. Joins hennas.xml (mechanics) with hennagrp-e.dat
+  // hennas.json joins hennas.xml (mechanics) with hennagrp-e.dat
   // (display fields). XML drives canonical row set; DAT decorates.
   console.log();
   const hennas = questNameSources.hennasXmlFile
@@ -189,10 +200,37 @@ async function main() {
       `  Hennas:               ${hennas.length} (${withDisplay} with DAT display, ${hennas.length - withDisplay} mechanics-only)`
     );
   }
-  console.log(`  Completed in ${elapsed}s`);
+  console.log(`  Completed in ${elapsed}s\n`);
+}
+
+/** At most this many differences are printed one by one. */
+const MAX_LINES = 40;
+
+async function main() {
+  const { chronicle, updateManifest } = parseArgs();
+  const repo = process.cwd();
+  const manifest = path.relative(repo, manifestPath(repo, chronicle));
+  console.log(`[build-data] Building chronicle: ${chronicle}\n`);
+
+  const differences = await buildDataset({ chronicle, repo, updateManifest, generate: () => generate(chronicle) });
+
+  if (differences.length === 0) {
+    console.log(`[build-data] Every source and every result matches ${manifest}.`);
+    return;
+  }
+  console.log(`[build-data] ${differences.length} difference(s) from ${manifest}:`);
+  for (const line of differences.slice(0, MAX_LINES)) console.log(`  ${line}`);
+  if (differences.length > MAX_LINES) console.log(`  … and ${differences.length - MAX_LINES} more`);
+  if (updateManifest) {
+    console.log("[build-data] Accepted: dataset and manifest are updated. Review them with `git diff` and `pnpm data:diff`.");
+  } else {
+    console.error("[build-data] Stopped, the dataset is unchanged. To accept the differences: `pnpm build:data --update-manifest`.");
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
-  console.error("[build-data] Fatal error:", err);
-  process.exit(1);
+  const state = err instanceof UnfinishedReplacement ? "" : ", this build replaced nothing";
+  console.error(`[build-data] Failed${state}:`, err);
+  process.exitCode = 1;
 });

@@ -421,8 +421,3 @@ export async function parseNpcs(
 
   return npcs;
 }
-
-// Run directly
-if (require.main === module) {
-  parseNpcs().catch(console.error);
-}

@@ -305,8 +305,3 @@ export async function parseSpawns(
 
   return spawns;
 }
-
-// Run directly
-if (require.main === module) {
-  parseSpawns().catch(console.error);
-}

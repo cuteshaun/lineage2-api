@@ -327,7 +327,6 @@ To review before any second chronicle is published:
 | Assumption | Where |
 |---|---|
 | `source: { project: "acis", chronicle: "interlude" }` on every record | `types.ts`, `parse-items.ts`, `parse-npcs.ts`, `parse-drops.ts` |
-| Path of the client skill text file | `parse-skills.ts` |
 | Multisell file ids; Clan Reputation id 65336 | `parse-multisell.ts` |
 | `" - "` marks a special ability; "+5% PvP" for A and S grade | `indexes.ts`, `dto/item.ts` |
 | Race skill 4416 and hidden skill ids | `dto/npc.ts` |

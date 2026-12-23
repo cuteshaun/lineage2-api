@@ -91,7 +91,7 @@ Adding up endings that exclude each other gives rewards nobody can get. Approved
 Each chronicle gets a manifest: source and revision, checksums of everything the build reads (including client files, icons and manual overrides), the parser code and the tool versions, and checksums of the result.
 
 - Two clean rebuilds give identical files.
-- A build that fails leaves the dataset as it was.
+- A build that fails or is killed cannot lose the last valid dataset: it stays in place, or the next build puts it back.
 - A difference is never accepted silently. Someone has to ask for a new manifest.
 - A data change is reviewed as a diff of the public responses.
 

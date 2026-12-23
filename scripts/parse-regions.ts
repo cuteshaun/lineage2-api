@@ -248,10 +248,3 @@ export async function parseRegions(
 
   return artifact;
 }
-
-if (require.main === module) {
-  parseRegions("interlude").catch((err) => {
-    console.error("[parse-regions] fatal:", err);
-    process.exit(1);
-  });
-}

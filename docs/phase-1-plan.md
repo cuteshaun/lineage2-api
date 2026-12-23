@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 come first. After them the work stops for an independent review; no other task starts before that.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done, and the findings of their independent review are fixed. The last fix waits for its final check; no other task starts before it.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -84,7 +84,7 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Not included.** Upgrades of other packages, changes to globally installed tools.
 
-**Result.** Done on 2026-12-22, waits for the review.
+**Result.** Done on 2026-12-22.
 - `package.json` names `pnpm@10.34.10` and Node.js `24.x`, and CI reads both there. Vercel takes only the major versions from it, for the build and for the API function; pnpm then switches to the exact release by itself ([details](./deployment.md#which-pnpm-a-deployment-uses)).
 - `node_modules` was installed again with the pinned pnpm. `pnpm-lock.yaml` did not change.
 - `pnpm lint` has no warnings and now fails on new ones.
@@ -112,6 +112,20 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 - The diff between the code before and after this task is empty.
 
 **Not included.** Other chronicles, a general extraction framework, moving or deleting client files.
+
+**Result.** Done on 2026-12-22. The last fix of the review waits for its final check.
+- Two builds in a fresh clone, each from an empty folder, gave the 16 committed files byte for byte.
+- A changed, missing or extra source file and a failing parser left the dataset as it was. `pnpm verify:data` named every edited dataset file, client file, override and parser. The icons share one checksum: it tells that an icon changed, not which one.
+- The response diff between `main` and this branch is empty, with 93,349 answers on each side.
+- Parsers no longer run on their own; `pnpm build:data` runs all of them. `skillname-e.dat` is now required: without it, skill texts disappeared with only a warning.
+- Open until the branch is pushed: the first run of the two new CI checks.
+
+**Review.** The independent review of 2026-12-22 found three blockers and four smaller points. All are fixed. What was wrong in the code has tests that fail without the fix.
+- **Two builds at the same time** could publish an incomplete dataset, and `--update-manifest` accepted it. Now a second build stops at once, and an incomplete dataset is always refused.
+- **A build killed during the replacement**, or a replacement that failed, could lose the previous dataset or leave a new one beside the old manifest. Now both are kept until the replacement is complete. A failure puts them back at once. After a kill the dataset folder can be missing until the next build puts it back ([details](./data-sources.md#rebuild-and-check)).
+- **The response diff** missed changes in the default answer of long lists, and in status, headers and paging fields of their further pages: 159 lists were affected. Now every answer is recorded as it was given.
+- **Smaller points.** Links and other special files are refused instead of ignored. A changed order of rows about the same thing is described correctly. The deployment record promised an exact pnpm release, and the results above claimed too much about killed builds and icons.
+- **Found by the re-review:** without permission for a folder, the build took a dataset, manifest or backup for missing. A repair could then delete all three, or put the old manifest beside the new dataset. Now only what is certainly missing counts as missing; after any other answer of the file system the build stops and changes nothing.
 
 ### 1.1 JSON error for unexpected failures
 

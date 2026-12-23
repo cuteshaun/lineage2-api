@@ -86,7 +86,3 @@ export async function parseRecipes(
 
   return recipes;
 }
-
-if (require.main === module) {
-  parseRecipes().catch(console.error);
-}

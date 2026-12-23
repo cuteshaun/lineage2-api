@@ -25,7 +25,7 @@ Hono, Astro and the single Vercel deployment stay. Running costs stay minimal: V
 
 | Phase | Goal | Status | Finished when |
 |---|---|---|---|
-| 1 | Correct Interlude data | Approved. 1.0 and 1.7 are done; 1.6 is next, then an independent review of 1.7 and 1.6 | Every known wrong value is fixed or documented |
+| 1 | Correct Interlude data | Approved. 1.0, 1.7 and 1.6 are done, and the review findings on 1.7 and 1.6 are fixed; next is the final check of the last fix | Every known wrong value is fixed or documented |
 | 2 | Find things: filters, links, phones | Planned | Every catalog has fitting filters, every page is reachable through plain links, everything works on a phone |
 | 3 | Recipes, crafting, skills, quest items | Planned | Recipes and skills can be listed through the API, and the planner's totals match recipes checked by hand |
 | 4 | High Five | Planned; the private part starts during phase 1 | High Five passes the [checklist](#checklist-for-a-new-chronicle) and Interlude responses are unchanged |
@@ -63,8 +63,8 @@ A blocked task does not hold up its phase; take the next one that is free.
 | 1.3 | Correct `rollCount` in drop lists | S | P0 | 1.6 | Approved |
 | 1.4 | Apella exchange: real Adena price, Clan Reputation by name | S | P0 | 1.6 | Approved |
 | 1.5 | Landing and overview counts taken from the data | S | P1 | – | Approved |
-| 1.6 | Reproducible data pipeline: source manifest, safe build, response diff | M | P0 | 1.7 | Next |
-| 1.7 | Pinned toolchain, corrected documentation | S | P1 | – | **Done** 2026-12-22, waits for the review |
+| 1.6 | Reproducible data pipeline: source manifest, safe build, response diff | M | P0 | 1.7 | **Done** 2026-12-22, the last fix waits for its final check |
+| 1.7 | Pinned toolchain, corrected documentation | S | P1 | – | **Done** 2026-12-22 |
 | 1.8 | Quest repeatability, levels and start NPCs from the client | M | P0 | 1.6 | Approved |
 | 1.9 | Quest rewards with several outcomes | M | P0 | 1.6, 4.0 | Approved, fields final after 4.0 |
 | 1.10 | Drops of merged monster variants | M | P0 | 1.3, 1.6, 1.13, 4.0 | Approved, fields final after 4.0 |
@@ -105,7 +105,7 @@ For 3.5: an index of all names is about 80 KB compressed, so no search service i
 | ID | Task | Effort | Priority | Needs | Status |
 |---|---|---|---|---|---|
 | 4.0 | Private look at High Five data to test the phase 1 contracts | M | P1 | – | Approved |
-| 4.1 | High Five extraction, private: manifest, parsers, own normalizations | L | P1 | 4.0 | Planned |
+| 4.1 | High Five extraction, private: manifest, parsers, own normalizations. From then on a manifest covers only the parsers of its chronicle and the shared helpers, no longer every `parse-*.ts` | L | P1 | 4.0 | Planned |
 | 4.2 | High Five in the public API | L | P1 | 1.11, 4.1, [licensing](./data-sources.md#licensing) | Planned |
 | 4.3 | High Five in the explorer | L | P1 | 2.5, 4.2 | Planned |
 | 5 | C4: extraction, API, explorer | L | P2 | 4.3 | Planned |

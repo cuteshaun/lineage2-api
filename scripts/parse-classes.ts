@@ -320,7 +320,3 @@ export async function parseClasses(
 
   return { classes, spellbooks };
 }
-
-if (require.main === module) {
-  parseClasses().catch(console.error);
-}

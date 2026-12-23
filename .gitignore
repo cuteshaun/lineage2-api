@@ -32,11 +32,10 @@ yarn-error.log*
 # vercel (also the Build Output API tree written by scripts/build-site.mjs)
 .vercel
 
-# Generated dataset is committed intentionally (see README → "Generated
-# data" — it's the source-of-truth artefact the API serves and PR-
-# reviewable). Regenerate with `pnpm build:data`. Local debug /
-# audit artefacts under `data/generated/` should still be gitignored
-# below if they appear.
+# Generated dataset is committed intentionally: it's the source-of-truth
+# artefact the API serves and PR-reviewable. `pnpm build:data` works in this
+# folder first (scripts/data-publication.ts).
+/data/.build
 
 # typescript
 *.tsbuildinfo

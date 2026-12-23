@@ -50,11 +50,16 @@ Repository layout: `packages/core` (data, DTOs, shared logic), `apps/api` (Hono 
 
 The generated dataset is committed under `data/generated/interlude/`, so a fresh clone can run without a local datapack.
 
-Regenerate data only when parsers change:
+Rebuild it only when a parser, a manual override or a source changes. That needs a local copy of the datapack:
 
 ```bash
-pnpm build:data
+export L2API_DATAPACK_INTERLUDE=/path/to/aCis_382_LATEST_STABLE
+pnpm build:data                     # stops if a source or a result differs from data/sources/interlude.json
+pnpm build:data --update-manifest   # accepts the differences
+pnpm verify:data                    # checks the committed dataset, needs no datapack
 ```
+
+How this works, and how to see what a change means for users of the API: [`docs/data-sources.md`](docs/data-sources.md#rebuild-and-check). You can change a parser [without the datapack](docs/data-sources.md#contributing-without-the-datapack): the maintainer rebuilds the dataset.
 
 ## Contributing
 

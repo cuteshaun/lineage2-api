@@ -12,9 +12,12 @@
 # function's smoke test fails.
 #
 # `pnpm build:data` does NOT run in CI: it needs a local aCis datapack,
-# which is not in the repository. PR authors regenerate the JSON
-# locally, commit the diff, and reviewers see the dataset changes
-# alongside the parser changes.
+# which is not in the repository. Whoever has it regenerates the JSON
+# locally and commits it with its source manifest; for contributors
+# without it the maintainer does (docs/data-sources.md). `pnpm
+# verify:data` checks here that dataset, parsers, client files and
+# overrides still match that manifest, and the `response-diff` job shows
+# reviewers what a pull request changes for users of the API.
 #
 # The Node.js and pnpm versions come from `package.json` (`engines` and
 # `packageManager`), the same place Vercel reads them from. Change them
@@ -79,3 +82,47 @@ jobs:
         # the static site and smoke-tests the function from its own directory.
         run: pnpm build:site
 
+      - name: Dataset matches its source manifest
+        # Fails when a dataset file was edited by hand, and when a parser,
+        # client file or override changed without a rebuild. The last step,
+        # because contributors without the datapack cannot make it pass: they
+        # still see the results of all others.
+        run: pnpm verify:data
+
+  response-diff:
+    # For information, it does not fail on differences: compares the public
+    # responses of the pull request with those of its target branch.
+    name: Public API response diff
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout the target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir base install --frozen-lockfile
+
+      - name: Compare the public responses
+        # Exit code 1 of `compare` means differences, 2 an error.
+        run: |
+          pnpm data:diff record before.gz --root base
+          pnpm data:diff record after.gz
+          pnpm --silent data:diff compare before.gz after.gz > report.txt || [ $? -eq 1 ]
+          { echo '```'; cat report.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

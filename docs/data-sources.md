@@ -1,6 +1,6 @@
 # Data sources, provenance and licensing
 
-Where the data comes from, which exact version, how to rebuild it, and what is known about the right to use it. Recorded on 2026-12-22.
+Where the data comes from, which exact version, how to rebuild and check it, and what is known about the right to use it. Recorded on 2026-12-22.
 
 ## Interlude sources
 
@@ -35,77 +35,105 @@ Rules the build applies on top are in [`data-normalizations.md`](./data-normaliz
 | Project | aCis, an Interlude server emulator, folder `aCis_382_LATEST_STABLE` |
 | Where the copy came from | Subversion, `https://svn.code.sf.net/p/l2jopensource/projects`, path `Interlude/L2J_aCis/aCis_382_LATEST_STABLE` |
 | Revision | r1, 2020-04-11 21:50:31 UTC, repository id `86595f6d-a42f-4182-a865-548ef68c1f44` |
-| Checked | All 576 files the build reads match the checksums Subversion recorded |
+| Checked | All 576 files below the source paths match the checksums Subversion recorded |
 | Not confirmed | That repository is a third-party collection. Nothing shows that it equals an official aCis release |
 
-The maintainer keeps a local copy. It is not in this repository and does not need to be downloaded again. `scripts/chronicle-sources.ts` expects it at `../aCis_382_LATEST_STABLE`, next to the repository; until task 1.6 makes the path configurable, `pnpm build:data` works only with the folder in that place.
+The maintainer keeps a local copy. It is not in this repository and does not need to be downloaded again. The variable `L2API_DATAPACK_INTERLUDE` names its folder, the one that contains `aCis_datapack` and `aCis_gameserver`. Without it, the build looks for `../aCis_382_LATEST_STABLE`, next to the repository.
 
-**Digest of the inputs.** SHA-256 over the sorted list of file checksums, so one changed byte or file name changes it:
+## Rebuild and check
 
-| Input | Files | Digest |
-|---|---:|---|
-| All inputs | 576 | `09041c431a191e2188f144c47176c1063e955dfe7d524b43a2b415d2a61d167a` |
-| `data/xml/items` | 93 | `7353c8b4bfefe2930c47f41b83358c3fff86e42508524bf13556550db36dca18` |
-| `data/xml/npcs` | 16 | `893eb6a5dcad1190f15d7afedc3332e45040dc10928a6f1ee2b08c535dae75dd` |
-| `data/xml/skills` | 33 | `b2287f79c7b216e2e080dd374a5d63ed52101604f46203dcc4fee7e25f609b84` |
-| `data/xml/multisell` | 85 | `5a2776a5a4dec59e2da25dbc3c2d318c2c2fb3b4b787391acd30fcf4edeb8a27` |
-| `data/xml/classes` | 9 | `6887f6ce5794e56ac63f37d7612e79b2cbd500883dfa213eabea4bf3dcac7c96` |
-| `scripting/quests` | 330 | `08f8b3d853ce604a49b06a94a712e41338b45ce8e83b94d25987fa4a18e2d114` |
+| Command | What it does |
+|---|---|
+| `pnpm build:data` | Compares every source with the manifest, builds in `data/.build`, compares the results, then replaces the dataset as a whole. A difference or an error stops it, and the dataset stays as it was |
+| `pnpm build:data --update-manifest` | The same, but accepts the differences: it prints them and writes the new manifest. There is no other way to change it |
+| `pnpm verify:data` | Compares everything that is in the repository with the manifest. Needs no datapack; CI runs it |
+| `pnpm data:diff` | Shows what changes for users of the API, see [below](#the-response-diff) |
 
-The other ten inputs are single files; task 1.6 records them in the source manifest. To check a folder, run this inside `aCis_382_LATEST_STABLE`:
+After a change to a parser, an override or a source:
+
+```bash
+export L2API_DATAPACK_INTERLUDE=/path/to/aCis_382_LATEST_STABLE
+pnpm data:diff record /tmp/before.gz       # before the change
+pnpm build:data --update-manifest          # after it
+pnpm data:diff record /tmp/after.gz
+pnpm data:diff compare /tmp/before.gz /tmp/after.gz
+```
+
+Only one build runs at a time; a second one stops at once. A result with missing or additional files is refused, also with `--update-manifest`: the list of files is `DATASET_FILES` in `scripts/data-manifest.ts`. `build:data` and `verify:data` also refuse links and other special files, in the dataset and in the sources: no checksum covers what a link leads to.
+
+**If a build fails or is killed.** Everything new is written to `data/.build` first, and the old dataset and manifest are kept there until the new dataset is in place.
+
+- If the replacement fails, both are put back at once, and the error is reported. If that fails too, the error says where the old files are, and the next build tries again.
+- If the process is killed during the replacement, the dataset folder can be missing. The next `pnpm build:data` puts both back before it does anything else, even without the datapack. Until then `pnpm verify:data` fails and says so.
+- A dataset, manifest or backup that cannot be examined, for example without permission, never counts as missing. The build stops, names the path and changes nothing. Once it has access again, the next build works as described above.
+- A power cut can also damage files that had not reached the disk. `pnpm verify:data` finds that, and `git checkout -- data` or a new build repairs it.
+
+The code change, the dataset and the manifest belong in one commit. In a pull request, CI makes the same comparison with the target branch and puts it into the job summary.
+
+### The manifest
+
+`data/sources/interlude.json` ties the dataset to what it was built from. It has no dates and no local paths, so the same build writes the same file.
+
+| Part | Content |
+|---|---|
+| `source` | Name, origin and revision of the datapack, from `scripts/chronicle-sources.ts` |
+| `datapack` | SHA-256 of all 576 files below the source paths, also of the exchange files that no parser reads |
+| `repository` | SHA-256 of the seven client files and of the manual overrides |
+| `icons` | Number of icons, and one digest over their names and contents. It tells that an icon changed, not which one; Git does |
+| `parsers` | SHA-256 of the parser code, and the version of the library that reads the XML |
+| `dataset` | SHA-256 of the 16 generated files |
+| `toolchain` | Node.js, pnpm and tsx of the accepted build. For information only: other versions are fine if the results match |
+
+Even a comment in a parser changes its checksum and asks for a rebuild. That is intended: the dataset always belongs to exactly the committed code.
+
+CI has no datapack, so it cannot notice a dataset file and its checksum in the manifest that were edited together. A rebuild does.
+
+The digest of the icons can be repeated without the script, in `public/icons`:
 
 ```bash
 export LC_ALL=C
-find aCis_datapack/data/xml/items -type f ! -name .DS_Store | sort | tr '\n' '\0' | xargs -0 shasum -a 256 | shasum -a 256
+ls *.png | tr '\n' '\0' | xargs -0 shasum -a 256 | shasum -a 256
 ```
 
-## Generated dataset
+### The response diff
 
-The committed JSON is reproducible: on 2026-12-22 two full rebuilds from the inputs above gave all 16 files byte for byte.
+`record` asks the API of a checkout in-process, without a server; `--root` names another checkout. A recording holds the complete answers (status, headers and body) to about 93,000 requests: every route for every id, hidden and merged ones included, and a fixed list of typical queries (sorting, filters, search, paging, errors). A list that is longer than its default answer is also recorded page by page. It does not try every combination of parameters.
 
-| File in `data/generated/interlude` | SHA-256 |
-|---|---|
-| `armor-sets.json` | `61a01ec35162ebf064b655b0a9c69e06085a4c7cfd281586d32ae401127296dc` |
-| `buylists.json` | `7f479eadb0c5fd70124f23a25dead64b42c4dc0b314a9c44702d429321f8802d` |
-| `classes.json` | `63f2dcaf72599fe7474b9d26e45babb2df1e596ff727db84b2c0cb239d2ea602` |
-| `drops.json` | `ea0a341f14ad2a42335e4c5153c05338110e518fe0811139f7fa39fa93e6a53f` |
-| `hennas.json` | `7a12c427d1370a99e03237fecdfa08cf4056f04c0b1beee25c892e360bc38e8d` |
-| `huntingzones.json` | `c9b32b4639d3cf33983316d9e5afad80a3f9be76e58b1db8ebc8a789e7b38620` |
-| `items.json` | `f952588ff18e06a8728605d4ff5d30a0a876a77414ee1ac4160f47a7bf1fa14c` |
-| `multisells.json` | `f8877dfaebb34877ed11eaa187c6f9250f680a35a26b590a33d0bc2d980b3c37` |
-| `npcs.json` | `f93a537b5dee9fd8645043e5d90a9b627e0bc0647070fa214c9e9ba21182acdc` |
-| `questname.json` | `d341592827f55031ac4711efb23d143cb3eab3823582937e48a9d9e711b1f678` |
-| `quests.json` | `8669f20cae030f31f5963317b9ddc9012d47cefb55eae4c7cf3c33972af4ce37` |
-| `recipes.json` | `9d66660e23a42b715d5048ae6133bdca11eea5435e975edef101f13f06b080e2` |
-| `regions.json` | `938d5c6ae126c4a63bf1c3a000650fc511d311f818115b74dabffa753b404aa5` |
-| `skills.json` | `059f77a51fb0b9808483aa4a96c5625d86baab44f4947b1bc6cc6d2e1cb24415` |
-| `spawns.json` | `7405089090eeb2c82e2d4814387e3ac6f2a953cb113e6adedc68889da7938f11` |
-| `spellbooks.json` | `6155ea1f045ea88cf08fff5cf98d734428ebbb8f71fa97ba38b74db465bf6eda` |
+`compare` matches rows by what they are about, not by position, and groups the differences by route and field, with examples. A changed order, `null` instead of a missing field, another status and another header are differences too.
 
-These are the values before any Phase 1 change. From task 1.6 on, the manifest `data/sources/interlude.json` and CI hold the current ones; this table then moves there.
+For a long list the report has two more groups. `pages` is about each page: its status, headers, paging fields and number of rows. `all rows` compares the rows of all pages as one list, because one new row moves all others.
+
+### Contributing without the datapack
+
+The datapack is not in this repository, so many contributors cannot rebuild the dataset. They can still change a parser or an override: the maintainer does the rebuild.
+
+**Contributor**
+
+1. Change the parser or the override. Add a test, and update [`data-normalizations.md`](./data-normalizations.md) if a rule changes. Leave `data/generated` and `data/sources` as they are.
+2. Write into the pull request which values are wrong today and what they should be.
+3. One CI step then fails, the last one: `Dataset matches its source manifest`. That is expected, because the dataset does not belong to the new code yet. Every other step should pass, and the response diff is still empty.
+
+**Maintainer**
+
+1. Read the whole change first: a build runs the code of the pull request on your machine.
+2. Record `main`, check out the pull request, rebuild with `--update-manifest`, record again and compare, with the commands [above](#rebuild-and-check). Every difference has to be one that the pull request announces.
+3. Commit the dataset, the manifest and the snapshots that hold changed values to the branch of the pull request. Then all of CI passes, and the job summary shows what changes for users of the API.
+
+This is only about what the manifest covers: parsers (`scripts/parse-*.ts`, `scripts/lib`), overrides, client files, icons, and the version of `fast-xml-parser`.
 
 ## Client files
 
-Sixteen files of an Interlude client are committed in `data/datapack/interlude`. The build reads seven.
+Sixteen files of an Interlude client are committed in `data/datapack/interlude`. The build reads seven; their checksums are in the manifest.
 
-| File | Read by the build | SHA-256 |
-|---|---|---|
-| `armorgrp.dat` | yes, icons | `de3453eadf2b5dbcd528164fd65816e5a51035bd159f032f54e6d17663e3e332` |
-| `etcitemgrp.dat` | yes, icons | `5ac249dcc91eaefa40497ae714dc4f22a989407a57d68c3b8cf902c16d79f2f2` |
-| `weapongrp.dat` | yes, icons | `48032674ba559479d3ccf9e40fc363c29f1454d49ca7a1c6e0f5f52ce2a1f742` |
-| `skillname-e.dat` | yes, skill text | `9de3f6ad1353e9c1021f942dcd9c7c059d7464956b21ca6a2ef169c0f368d77e` |
-| `questname-e.dat` | yes, quest text | `c560d2705bb9ac061240fed573859b63232f8f040763c656bab4361cb4a566e5` |
-| `huntingzone-e.dat` | yes, locations | `94988c685dc1816bf5f29b17aa143d27657bceb42213b0c0716c071efaadbf71` |
-| `hennagrp-e.dat` | yes, henna names | `50bd78a94b0f0f90f8ed969821c6b8342767c9768807aaf3ad1210edbc127178` |
-| `itemname-e.dat` | no; used by one audit script | `87b34cbfcf9d21443cc8bfad4ecce74df661043f917affa55ba76107dccb5fcd` |
-| `classinfo-e.dat` | no | `f1e2d0bf4d35dd3acc1db40fb49ea82ca6188af49a052e87464d848d2f2b992c` |
-| `npcgrp.dat` | no | `8167039fbb279157e82566c28659e21813228c4b5a97a678ed611277a8aca762` |
-| `npcname-e.dat` | no | `9234b8177e54bb39c10829be9e897a30aebbb9e9d5dba015b864fb180e8d872e` |
-| `raiddata-e.dat` | no | `d2099429fb7fcaf6c876003cb39ca573626260c284806bb77b720c81014a345f` |
-| `recipe-c.dat` | no | `d268db058795462751478cc8a2b195677a27818cc15b14abeee3743a37064e3d` |
-| `skillgrp.dat` | no | `1291ee35973951723479500e7643f1e261701db033fd94b291ccfcd2591d141a` |
-| `symbolname-e.dat` | no | `319635bbd8b48b212f89c6fc0d934648725e486b6949655019361a6a65632bbe` |
-| `zonename-e.dat` | no | `07be9f380b051f02d76ac31dc0bedeb0b692a09aa31a7f71963ddcb75666e5e9` |
+| Files | Used for |
+|---|---|
+| `armorgrp.dat`, `etcitemgrp.dat`, `weapongrp.dat` | Icons |
+| `skillname-e.dat` | Skill text |
+| `questname-e.dat` | Quest text |
+| `huntingzone-e.dat` | Locations |
+| `hennagrp-e.dat` | Henna names |
+| `itemname-e.dat` | Not read by the build; used by one audit script |
+| `classinfo-e.dat`, `npcgrp.dat`, `npcname-e.dat`, `raiddata-e.dat`, `recipe-c.dat`, `skillgrp.dat`, `symbolname-e.dat`, `zonename-e.dat` | Nothing |
 
 ### Policy (approved 2026-12-22)
 
@@ -129,7 +157,7 @@ The MIT licence of this repository covers its code. It cannot grant rights to ma
 What follows from that:
 
 - The repository is public, so all of this is already distributed. Committing nothing new limits the concern but does not settle it.
-- Nine of the sixteen client files are not needed for a build. If the owner decides to reduce the exposure, these can go first without changing any output. The other seven could move to the maintainer's machine once task 1.6 records their checksums.
+- Nine of the sixteen client files are not needed for a build. If the owner decides to reduce the exposure, these can go first without changing any output. The other seven could move to the maintainer's machine, because the manifest holds their checksums.
 - Deleting files from the current branch does not remove them from the Git history.
 
 **To settle first (approved 2026-12-22).** Licensing and redistribution are addressed before:

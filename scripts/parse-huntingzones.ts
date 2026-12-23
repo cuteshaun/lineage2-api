@@ -188,10 +188,3 @@ export async function parseHuntingZones(
 
   return spatial;
 }
-
-if (require.main === module) {
-  parseHuntingZones("interlude").catch((err) => {
-    console.error("[parse-huntingzones] fatal:", err);
-    process.exit(1);
-  });
-}

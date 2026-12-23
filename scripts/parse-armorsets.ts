@@ -124,7 +124,3 @@ export async function parseArmorSets(
 
   return sets;
 }
-
-if (require.main === module) {
-  parseArmorSets().catch(console.error);
-}

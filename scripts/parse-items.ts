@@ -399,8 +399,3 @@ async function attachIcons(
     missingIconFile: items.length - withIconFile,
   };
 }
-
-// Run directly
-if (require.main === module) {
-  parseItems().catch(console.error);
-}

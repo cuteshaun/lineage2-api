@@ -48,7 +48,7 @@ Each fact has one home. Link to it instead of repeating it.
 | `docs/phase-1-plan.md` | The next work in detail. Its status line says which tasks may be implemented now; the others wait. |
 | `docs/decisions.md` | Architecture and product decisions with their reasons, and rejected ideas |
 | `docs/data-normalizations.md` | Every rule and manual override that changes source data, its tests, known errors and decided changes |
-| `docs/data-sources.md` | Origin, checksums and licensing of all data; planned sources for other chronicles |
+| `docs/data-sources.md` | Origin and licensing of all data, how to rebuild and check it; planned sources for other chronicles |
 | `docs/limitations.md` | What the data cannot tell; hosting limits and when to act |
 | `docs/api-contract.md` | The public API contract, field by field |
 | `docs/api.md` | API overview for users of the API |
@@ -70,7 +70,7 @@ A pnpm monorepo. Each app builds on its own; shared code lives in one package.
 | repo root | `vercel.json` and `scripts/build-site.mjs` build the l2api.dev deployment (Build Output API): the landing, the docs under `/docs`, the explorer under `/explorer` and the shared game icons (`public/icons`) as static files, the API as one Vercel function with the dataset. `build-site.mjs` also holds the routing, including the permanent redirects from the old `docs.` and `explorer.` subdomains; `scripts/check-site.mjs` checks the assembled site (links, canonical URLs, each app's 404 page, sitemaps). `pnpm build:site` builds and checks it locally. |
 | `apps/docs` | The Astro / Starlight docs site, built with `base: "/docs"`; links inside MDX content carry the `/docs` prefix themselves. |
 | `apps/explorer` (`@l2api/explorer`) | The static Astro explorer: `src/pages` (routes), `src/views` (page markup, React rendered at build time), `src/islands` (the only client JS: list search and "Show more"), `src/lib/site.ts` (which pages exist, canonical URLs, static JSON artifacts). `pnpm build:explorer` builds every page and checks links and metadata. Built with `base: "/explorer"`; its routing rules are generated into `routes.json` (`pnpm --filter @l2api/explorer gen:routes`) and mounted under `/explorer` by `scripts/build-site.mjs`. |
-| `scripts/`, `data/` | Build-time parsers and the generated dataset (`data/generated/{chronicle}`). |
+| `scripts/`, `data/` | Build-time parsers, the generated dataset (`data/generated/{chronicle}`) and its source manifest (`data/sources/{chronicle}.json`). |
 | `tests/` | Snapshot, route and Hono app tests for the whole repo (`pnpm test`). |
 
 Boundaries:
@@ -110,7 +110,9 @@ If the explorer needs heavy client-side workarounds, first consider whether the 
 
 Generated files under `data/generated/{chronicle}` must not be hand-edited. Fix parsers, build scripts, DTO mapping, or UI consumption instead.
 
-The exact source version, its checksums and how to rebuild are in `docs/data-sources.md`. The datapack is not in the repository: ask for its location instead of downloading another copy.
+The manifest `data/sources/{chronicle}.json` ties the dataset to its sources and to the parser code; CI checks it (`pnpm verify:data`). After a change to a parser, an override or a source, run `pnpm build:data --update-manifest`, review the effect with `pnpm data:diff`, and commit code, dataset and manifest together. Never edit the manifest by hand.
+
+The exact source version and all commands are in `docs/data-sources.md`. The datapack is not in the repository: ask for its location instead of downloading another copy, and set `L2API_DATAPACK_INTERLUDE` to it. Without it, change only the code and leave dataset and manifest alone; the maintainer rebuilds them (same document).
 
 ### Intentional normalizations
 
@@ -408,7 +410,7 @@ Before adding UI-only logic:
 ## Hard Rules
 
 - Do not parse XML or DAT files at runtime
-- Do not hand-edit generated JSON under `data/generated/{chronicle}`
+- Do not hand-edit generated JSON under `data/generated/{chronicle}` or a manifest under `data/sources`
 - Do not rely on local datapack files, client DAT files, or external network calls in API routes
 - Do not remove or rename public DTO fields without updating `docs/api-contract.md` and snapshot tests
 - Prefer adding optional fields over changing existing response shapes

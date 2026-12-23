@@ -387,10 +387,3 @@ export async function parseHennas(
 
   return out;
 }
-
-if (require.main === module) {
-  parseHennas("interlude").catch((err) => {
-    console.error("[parse-hennas] fatal:", err);
-    process.exit(1);
-  });
-}

@@ -195,7 +195,3 @@ export async function parseMultisells(
 
   return multisells;
 }
-
-if (require.main === module) {
-  parseMultisells().catch(console.error);
-}

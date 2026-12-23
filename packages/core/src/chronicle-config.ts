@@ -36,7 +36,8 @@ function configFor(chronicle: Chronicle): ChronicleDataConfig {
 
 /**
  * Tools that run outside the repository root (the Hono dev server, the
- * explorer's static build) set `L2API_ROOT` to the repository root. Without
+ * explorer's static build) set `L2API_ROOT` to the repository root. The data
+ * build sets it to a staging copy (`scripts/data-manifest.ts`). Without
  * it, paths resolve from `process.cwd()`. Production relies on that: the
  * function runs in its own folder, and `scripts/build-site.mjs` copies
  * `data/generated` into it.

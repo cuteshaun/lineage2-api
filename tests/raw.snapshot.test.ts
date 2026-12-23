@@ -15,7 +15,7 @@ import { GET as rawMonsterSpawnsGET } from "@l2api/api/routes/[chronicle]/raw/mo
  * fixture (also covered by cleaned-monster + drops/spawns tests),
  * which lets us verify raw-vs-cleaned divergence in one place.
  */
-async function callList<T>(
+async function callList(
   GET: (req: Request, ctx: { params: Promise<{ chronicle: string }> }) => Promise<Response>,
   path: string,
   search: string
@@ -27,7 +27,7 @@ async function callList<T>(
   return { status: response.status, body: await response.json() };
 }
 
-async function callDetail<T>(
+async function callDetail(
   GET: (req: Request, ctx: { params: Promise<{ chronicle: string; id: string }> }) => Promise<Response>,
   path: string,
   id: number

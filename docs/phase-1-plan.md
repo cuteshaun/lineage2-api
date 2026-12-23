@@ -71,7 +71,7 @@ This had a side effect on 2026-12-22: running a script with pnpm 12 in CI mode d
 The task ends this state with one `pnpm install --frozen-lockfile` of the pinned version.
 
 **Change**
-- One declared version of pnpm (10) and of Node.js (24, as in production), used by local development, CI and Vercel. Nothing is installed or changed outside the repository, and no other package is upgraded.
+- One declared version of pnpm (10) and of Node.js (24, as in production), used by local development, CI and Vercel. The defaults outside the repository stay as they are, and no other package is upgraded.
 - README: the development URL `/api/interlude` answers 404, so use one that works; name the datapack variable.
 - `docs/api.md` and `docs/api-contract.md`: "one record per unique name" is wrong (name and level), and paths starting with `src/lib/` no longer exist. `docs/api.md` sends readers to the README for adding a chronicle; the text is in the [roadmap](./roadmap.md#checklist-for-a-new-chronicle).
 - Contract: `respawnRandom` is a range in both directions, and unknown query parameters are ignored and may get a meaning later.
@@ -83,6 +83,12 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 **Done when.** `pnpm --version` inside the repository prints the pinned version even if another pnpm comes first, CI is green on Node 24, and lint has no warnings.
 
 **Not included.** Upgrades of other packages, changes to globally installed tools.
+
+**Result.** Done on 2026-12-22, waits for the review.
+- `package.json` names `pnpm@10.34.10` and Node.js `24.x`, and CI reads both there. Vercel takes only the major versions from it, for the build and for the API function; pnpm then switches to the exact release by itself ([details](./deployment.md#which-pnpm-a-deployment-uses)).
+- `node_modules` was installed again with the pinned pnpm. `pnpm-lock.yaml` did not change.
+- `pnpm lint` has no warnings and now fails on new ones.
+- Open until the branch is pushed: the first CI run on Node.js 24, and the versions in the first Vercel build log. The first preview also has to show the runtime of the function, that it finds the dataset, some API responses with their cache headers, and the existing redirects.
 
 ### 1.6 Reproducible data pipeline
 

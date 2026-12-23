@@ -18,13 +18,45 @@ protections and the operational invariants every deploy must keep.
 | Root Directory | the repository root |
 | Framework preset | Other; `vercel.json` sets the install (`pnpm install --frozen-lockfile`) and build (`pnpm build:site`) commands |
 | Output | Build Output API, assembled by `scripts/build-site.mjs` (static files, one function, routing) |
-| Node.js | 24.x |
+| Node.js | `engines.node` in `package.json` selects the major version, for the build and for the function; it overrides the version in the project settings (24.x). Vercel chooses the minor version |
+| pnpm | Vercel selects the major version, pnpm itself the exact release; see [below](#which-pnpm-a-deployment-uses) |
 | Domains | `l2api.dev`; `www.l2api.dev` (redirects to `l2api.dev`, a domain setting); `docs.l2api.dev` and `explorer.l2api.dev` (permanent redirects in `scripts/build-site.mjs`, kept indefinitely); `lineage2-api.vercel.app` (pages redirect permanently to `l2api.dev`, `/api` is still served) |
 | Deployment Protection | previews and deployment URLs need a Vercel login or the automation bypass secret; the custom domains are public |
+
+The Node.js and pnpm versions are named in `package.json` only. CI
+reads them there too, so an upgrade is one change in one file.
 
 Project settings apply only to deployments created after they are
 saved: after changing one, redeploy (Phase 4 deployed the wrong app
 because of this).
+
+### Which pnpm a deployment uses
+
+`packageManager` names an exact release, but Vercel does not promise
+to use it:
+
+- Its [documentation](https://vercel.com/docs/package-managers) says
+  that the version of the lock file decides, also for a project with
+  its own install command: 9.0 stands for pnpm 9 or 10. Pinning a
+  release needs Corepack, an experimental feature that the project
+  variable `ENABLE_EXPERIMENTAL_COREPACK` turns on. Nothing here relies
+  on it.
+- In the source code of its builder (read on 2026-12-22),
+  `packageManager` selects the major version.
+- pnpm 10 then switches to the release in `packageManager` by itself
+  ([`managePackageManagerVersions`](https://pnpm.io/10.x/settings#managepackagemanagerversions),
+  on by default). An older pnpm 10 did so in a local test.
+
+So the named release should be the one that runs. **No deployment log
+has confirmed that yet.** Check the log of the first preview, and again
+after each change of a version:
+
+- The install step ends with `using pnpm v…`.
+- The summary of the site build has a line `built by`, with the
+  versions of pnpm and Node.js.
+
+If another release runs, set `ENABLE_EXPERIMENTAL_COREPACK` to `1` in
+the project settings. Write the result down here in either case.
 
 ## Pushes are manual
 

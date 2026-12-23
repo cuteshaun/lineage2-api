@@ -215,9 +215,11 @@ function main() {
   fs.mkdirSync(fn, { recursive: true });
   fs.copyFileSync(need("apps/api/dist/vercel.mjs"), path.join(fn, "index.mjs"));
   fs.cpSync(need("data/generated"), path.join(fn, "data/generated"), { recursive: true });
+  // The function runs on the Node.js version pinned for everything else.
+  const { engines } = JSON.parse(fs.readFileSync(need("package.json"), "utf8"));
   fs.writeFileSync(
     path.join(fn, ".vc-config.json"),
-    `${JSON.stringify({ runtime: "nodejs24.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 10 }, null, 2)}\n`
+    `${JSON.stringify({ runtime: `nodejs${engines.node}`, handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 10 }, null, 2)}\n`
   );
 
   const htmlFiles = fs
@@ -243,6 +245,8 @@ function main() {
       `  function: ${sizeOf(fn)}`,
       `  routes:   ${routes.length}, clean-URL overrides: ${Object.keys(overrides).length}`,
       `  checked:  ${site.links} links and assets, ${site.sitemapUrls} sitemap URLs`,
+      // Vercel chooses these versions, so its log has to show them (docs/deployment.md).
+      `  built by: ${process.env.npm_config_user_agent ?? `node ${process.version}`}`,
     ].join("\n")
   );
 }

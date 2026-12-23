@@ -2,7 +2,6 @@ import type { Chronicle } from "../../chronicles";
 import type { ClassRecord } from "../../types";
 import {
   getChildClassIds,
-  getClassById,
   getHennasByClassId,
   getItemById,
   getSkillByKey,

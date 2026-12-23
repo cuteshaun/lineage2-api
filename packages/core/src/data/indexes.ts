@@ -14,10 +14,8 @@ import type {
   Recipe,
   Region,
   RegionGrid,
-  RegionsArtifact,
   Skill,
   Spawn,
-  Spellbook,
 } from "../types";
 import { loadChronicleDataset } from "./loaders";
 import { buildCleanedNpcs } from "./cleaned-npcs";

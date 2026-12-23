@@ -323,6 +323,8 @@ Do not create overly specific endpoints for one UI block unless the relation is 
 - Prefer build-time enrichment over runtime filesystem work
 - Prefer data correctness over UI tricks
 - Prefer simple solutions over flexible abstractions
+- Node.js and pnpm are pinned in `package.json` only (`engines.node`, `packageManager`). CI, Vercel and the API function read them there; do not name a version anywhere else.
+- `pnpm lint` fails on warnings. Keep it clean instead of silencing rules.
 
 ---
 

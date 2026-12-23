@@ -17,16 +17,16 @@ curl https://l2api.dev/api/interlude/items/57
 
 ## Local development
 
-Requires Node.js 22.12+ (the Astro apps need it; CI uses Node 22).
+Requires Node.js 24 and pnpm 10 or newer. `package.json` pins the versions for local work, CI and production; pnpm switches to the pinned one by itself.
 
 Run the API (the Hono app):
 
 ```bash
 pnpm install
-pnpm dev            # http://127.0.0.1:8787/api/interlude (same as pnpm dev:api)
+pnpm dev            # http://127.0.0.1:8787/api/interlude/items/57 (same as pnpm dev:api)
 ```
 
-Run or build the landing page (static Astro, no client JavaScript):
+Run or build the landing page (static Astro, no client JavaScript besides analytics):
 
 ```bash
 pnpm dev:web        # http://localhost:4321

@@ -36,14 +36,6 @@ function getNum(node: XmlNode, attr: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function getBool(node: XmlNode, attr: string): boolean | null {
-  const v = node[attr];
-  if (v == null) return null;
-  if (v === true || v === "true") return true;
-  if (v === false || v === "false") return false;
-  return null;
-}
-
 /**
  * Parse `<table>` entries into a map of name → number[].
  * Table values are space-separated inside the text content.

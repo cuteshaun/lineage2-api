@@ -4,7 +4,7 @@ import { buildShopResponse } from "@l2api/core";
 /**
  * Locks the public response shape of `GET /api/[chronicle]/npcs/[id]/shop`.
  * Both the route handler and these tests call the same
- * `buildShopResponse` from `src/lib/api/dto/shop.ts`, so a parser
+ * `buildShopResponse` from `packages/core/src/api/dto/shop.ts`, so a parser
  * change, DTO change, or sort-order drift in the route surfaces
  * here as a snapshot diff.
  *

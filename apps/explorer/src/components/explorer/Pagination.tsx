@@ -2,8 +2,9 @@ import type { MouseEvent } from "react";
 import Link from "@/components/Link";
 
 /**
- * Link-based pagination with preserved query params. The links work without
- * JavaScript; `onNavigate` lets a client island page in place instead.
+ * Link-based pagination with preserved query params. The list islands read
+ * the params in the browser, or page in place through `onNavigate`. Without
+ * JavaScript every link shows the first page, because the site is static.
  */
 export function Pagination({
   basePath,

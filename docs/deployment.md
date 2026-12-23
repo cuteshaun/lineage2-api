@@ -50,14 +50,15 @@ the dashboard rule ever changes, update that page and this table in
 the same commit — this file is the written record that keeps docs
 and platform from drifting.
 
-**Single-rule constraint:** the Vercel free plan allows exactly one
-custom WAF rule; additional rules require a paid plan. A stricter
-dedicated rule for `/api/*/raw/*` is therefore **deferred** — raw
-endpoints share the global `/api/*` budget. Revisit only if the
-project moves to a paid plan for other reasons, or a documented
-abuse signal shows raw routes need their own ceiling. `/api/openapi.json`
-also shares the global rule; its long CDN TTL keeps origin traffic
-negligible.
+**Only one rate limit is available.** The Hobby plan allows three custom
+firewall rules per project, but only one of them can be a rate limit
+([Vercel docs](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting),
+checked 2026-12-22). A stricter limit for `/api/*/raw/*` therefore needs
+a paid plan and stays **deferred**: raw endpoints share the `/api/*`
+budget. The other two rules can block or challenge traffic, for example
+an abusive crawler. Use them only on a documented abuse signal.
+`/api/openapi.json` shares the rate limit too; its long CDN TTL keeps
+origin traffic negligible.
 
 ### Standing invariants
 
@@ -70,26 +71,16 @@ These hold in production today and must survive every deploy:
 
 Tune limits from real traffic, not from imagined traffic.
 
-## Billing / spend safety
+## Usage checks
 
-Ongoing monitoring:
-
-- Keep spend notifications / alerts enabled in Vercel.
-- Check project usage after any distribution push (forum posts, blog mentions, creator coverage).
-- Watch function invocations and bandwidth.
+- Keep usage notifications enabled in Vercel.
+- Check usage after any distribution push (forum posts, blog mentions, creator coverage).
+- Compare CDN requests, active CPU and stored deployments with the
+  plan's limits. The limits, the point at which to act and the first
+  step are in [`limitations.md`](./limitations.md#infrastructure-thresholds).
+- Do not write account numbers into this repository.
 
 Tools: `vercel billing usage --since <day> --until <day>` (one day
 per query: Hobby refuses `--breakdown` and `--group-by`), and
 `node scripts/audit/vercel-usage-sample.mjs --since 25m`, which splits
 the last 30 minutes of function use by project, route and user agent.
-
-Usage after the migration (whole account, which also holds the
-unrelated `tsapko-me` and `zhovtyi` projects):
-
-| Per day | Nov 2–18 (before, Next.js) | Dec 5–8 (after) |
-|---|---:|---:|
-| Active CPU | 0.138 h | 0.035 h |
-| CDN requests | about 34k | about 15.5k |
-| Function invocations | 3.6k–34k | about 630 |
-
-At that pace a month needs about 1 of the 4 included CPU-hours.

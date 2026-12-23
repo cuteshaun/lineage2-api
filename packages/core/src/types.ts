@@ -377,8 +377,7 @@ export interface Quest {
   /**
    * From `setItemsIds(...)` declared at the top of the constructor.
    * Engine list of every item the quest registers (transient + final);
-   * count is not encoded here so the public DTO surfaces these as
-   * `count=0` for shape parity with `ItemQuantityDto`.
+   * count is not encoded here, so the public `QuestItemRefDto` has none.
    */
   questItemIds: number[];
   rewards: QuestRewards;
@@ -574,8 +573,8 @@ export interface MultisellEntry {
 
 /**
  * One multisell file, e.g. `data/xml/multisell/311262506.xml`
- * (Blacksmith of Mammon — Unseal A-Grade Armor). Only the
- * Mammon-scoped subset is parsed at build time; broader multisell
+ * (Blacksmith of Mammon — Unseal A-Grade Armor). Only a curated list of
+ * files is parsed (`scripts/parse-multisell.ts`); broader multisell
  * support (regular shops, dye merchants, etc.) is deliberately out
  * of scope.
  */

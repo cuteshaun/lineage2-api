@@ -162,7 +162,7 @@ export interface NpcDetailDto {
    * `QuestDetailDto.primaryLocation?` all use the unmodified
    * resolver. Current entry: NPC `29001` *Queen Ant* →
    * *The Ant Nest*. See `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in
-   * `src/lib/api/dto/location.ts` for the policy.
+   * `dto/location.ts` for the policy.
    *
    * Omitted when:
    *   - the NPC has no spawns,

@@ -17,42 +17,32 @@ Production headers are consistent with these commits: the explorer serves `x-nex
 
 ## Production usage baseline (2026-12-04)
 
-Source: Vercel CLI, read-only (`vercel billing usage`, `vercel metrics`). Hobby limits are account-wide, so they cover all five projects: `lineage2-api`, `lineage2-api-explorer`, `lineage2-api-docs`, `tsapko-me` and `zhovtyi`.
+Source: Vercel CLI, read-only (`vercel billing usage`, `vercel metrics`). Hobby limits are account-wide, so they cover every project of the account, not only the three of this site: `lineage2-api`, `lineage2-api-explorer` and `lineage2-api-docs`. The figures themselves are account data and are left out here.
 
-**Rolling 30 days (Nov 4 → Dec 4), whole account:**
+**Rolling 30 days (Nov 4 → Dec 4), whole account.** Active CPU and CDN requests come closest to their normal Hobby allowances. Function invocations, transfer and provisioned memory stay far below theirs.
 
-| Metric | Used | Normal Hobby allowance | Share of normal allowance |
-|---|---|---|---|
-| Active CPU | 2.25 h | 4 h | 56% |
-| CDN Requests | 576,606 | 1,000,000 | 58% |
-| Function Invocations | 220,355 | 1,000,000 | 22% |
-| Fast Origin Transfer | 1.31 GB | 10 GB | 13% |
-| Fast Data Transfer | 2.27 GB | 100 GB | 2.3% |
-| Provisioned Memory | 7.7 GB-h | 360 GB-h | 2.1% |
-
-The account currently has a **temporary 3× limit increase** (12 CPU-h, 3M CDN requests and so on) that **expires on 2027-01-02**.
+The account currently has a **temporary limit increase** that **expires on 2027-01-02**.
 
 **Daily series.** Hobby blocks `--breakdown`, so this was rebuilt with one query per day:
 
-- Nov 2–18: 0.07–0.28 CPU-h per day (average 0.138), 6.7k–88k CDN requests (average about 34k), 3.6k–34k invocations.
-- Nov 19 – Dec 2: zero on every metric for 14 days. The account was blocked.
+- Nov 2–18: normal operation, with large differences from day to day.
+- Nov 19 – Dec 2: the account was blocked.
 - Dec 3: traffic resumed.
 
-At the Nov 2–18 pace, 30 days come to about 4.1 CPU-h and about 1.0M CDN requests — both above the normal Hobby allowances. CDN requests are a limiting factor too, not only CPU.
+At the Nov 2–18 pace, 30 days would exceed the normal Hobby allowances for both active CPU and CDN requests. CDN requests are a limiting factor too, not only CPU.
 
 **Live function sample** (`scripts/audit/vercel-usage-sample.mjs`, 26 minutes, 2026-12-04 01:55–02:21 UTC). On Hobby, function metrics only reach back 30 minutes, and request metrics are not available at all without Observability Plus.
 
-| Project | CPU | Invocations | Notes |
-|---|---|---|---|
-| `lineage2-api-explorer` | 5,733 ms (72%) | 243 | 140 invocations (58%) have user agent `node`: the explorer calling its own `/api` copy |
-| `lineage2-api` | 1,650 ms (21%) | 10 | 2 cold starts = 1,410 ms, about 0.7 s each |
-| `zhovtyi` | 620 ms (8%) | 1 | one cold server render (`/_render`) |
+| Project | CPU | Notes |
+|---|---|---|
+| `lineage2-api-explorer` | most of it | more than half of the invocations have user agent `node`: the explorer calling its own `/api` copy |
+| `lineage2-api` | second | mostly cold starts, about 0.7 s each |
 
 Per explorer page generation: an NPC page costs about 144 ms of CPU (1 render + 4 loop-back API calls) and an item page about 86 ms (1 + 3). The four list pages ran on every request (about 10 ms each). Each instance initialization (`prewarmed`) cost about 530 ms.
 
 What this means:
 
-1. After 2027-01-02 the account returns to 4 CPU-h and 1M CDN requests. At the current pace it would be blocked again within a month, so Phase 0 should ship now, and the static explorer (Phase 3) should ideally be live before the increase expires.
+1. After 2027-01-02 the normal Hobby limits apply again (4 CPU-h and 1M CDN requests a month). At the current pace the account would be blocked again within a month, so Phase 0 should ship now, and the static explorer (Phase 3) should ideally be live before the increase expires.
 2. The explorer is the main CPU consumer, and the loop-back pattern is confirmed in production.
 3. API CPU is dominated by cold starts, which supports Hono plus lazy data loading (Phase 4).
 4. A real third-party client (`L2TOP.BEST CraftSpoil/1.21.3`) calls the API, so contract stability matters.

@@ -202,8 +202,7 @@ interface ChronicleIndexes {
   /**
    * Tile grid for coord-to-region lookup. `null` when no regions
    * configured — `resolveRegionForCoordinate` will then return
-   * `null` for every input. Stage 1 of M4: artifact + accessors only;
-   * the public DTOs that consume this land in Stage 2.
+   * `null` for every input.
    */
   regionGrid: RegionGrid | null;
   /**
@@ -1067,10 +1066,11 @@ export function getArmorSetsByItemId(
 // --- Multisell exchange lookups ---
 
 /**
- * Returns every Mammon-scoped exchange in which this item appears as an
- * ingredient. Player-facing question: "what can I exchange this for?"
+ * Returns every parsed exchange (see `scripts/parse-multisell.ts`) in which
+ * this item appears as an ingredient. Player-facing question: "what can I
+ * exchange this for?"
  *
- * Empty array when the item participates in no Mammon exchange.
+ * Empty array when the item participates in no exchange.
  */
 export function getExchangesByIngredientId(
   chronicle: Chronicle,
@@ -1082,10 +1082,10 @@ export function getExchangesByIngredientId(
 }
 
 /**
- * Returns every Mammon-scoped exchange that produces this item.
+ * Returns every parsed exchange that produces this item.
  * Player-facing question: "how do I obtain this?"
  *
- * Empty array when no Mammon exchange produces the item.
+ * Empty array when no exchange produces the item.
  */
 export function getExchangesByProductId(
   chronicle: Chronicle,
@@ -1298,8 +1298,7 @@ export function getQuestNameById(
   return getChronicleIndexes(chronicle).questNameById.get(id);
 }
 
-// --- Region lookups (M4 Stage 1: artifact + accessors only; the
-// public DTO surface that consumes them lands in Stage 2) ---
+// --- Region lookups ---
 
 /**
  * Returns the chronicle's region table, sorted by id. Empty when
@@ -1352,8 +1351,7 @@ export function resolveRegionForCoordinate(
 
 /**
  * Convenience over {@link resolveRegionForCoordinate} — pulls
- * `(x, y)` straight from a `Spawn`. Use this from spawn DTO
- * mappers (Stage 2) to keep the call site tidy.
+ * `(x, y)` straight from a `Spawn`.
  */
 export function resolveRegionForSpawn(
   chronicle: Chronicle,

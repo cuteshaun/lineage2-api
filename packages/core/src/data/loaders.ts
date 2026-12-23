@@ -43,10 +43,8 @@ interface ChronicleDataset {
   /**
    * Region table + tile grid from `mapRegions.xml`. `null` when
    * the chronicle doesn't ship a regions XML — in that case the
-   * runtime accessors return empty list / null, and Stage 2's
-   * `region` / `primaryRegion` DTO fields will all be `null`
-   * for that chronicle. M4 Stage 1 emits the artifact only; the
-   * public DTO surface that consumes it lands in Stage 2.
+   * runtime accessors return empty list / null, `region` is `null`
+   * on every spawn and `primaryRegion` is omitted.
    */
   regions: RegionsArtifact | null;
   /**

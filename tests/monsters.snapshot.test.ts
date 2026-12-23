@@ -18,7 +18,7 @@ import { GET as npcDropsGET } from "@l2api/api/routes/[chronicle]/npcs/[id]/drop
  *     *The Ant Nest* even though the 2D nearest-anchor rule
  *     would pick *Wasteland*). See
  *     `PRIMARY_LOCATION_OVERRIDES_BY_NPC_ID` in
- *     `src/lib/api/dto/location.ts`.
+ *     `packages/core/src/api/dto/location.ts`.
  */
 async function callList(search: string) {
   const response = await listGET(

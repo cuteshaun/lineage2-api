@@ -283,18 +283,18 @@ export interface ItemDetailDto {
    */
   partOfSets?: ArmorSetDetailDto[];
   /**
-   * Mammon exchanges that produce this item. Player-facing question:
-   * "how do I obtain this?" For unsealed A/S armor and accessories,
-   * this resolves to the Blacksmith of Mammon unseal flow with the
-   * sealed item + Ancient Adena cost. Omitted when no Mammon exchange
-   * produces the item. Plural — the contract permits multi-source
-   * exchanges, though the current Mammon dataset is 1:1.
+   * Exchanges that produce this item: sealing and unsealing, Apella,
+   * Luxury Shop. Player-facing question: "how do I obtain this?" For
+   * unsealed A/S armor and accessories, this resolves to the Blacksmith
+   * of Mammon unseal flow with the sealed item + Ancient Adena cost.
+   * Omitted when no exchange produces the item. Plural — an item can
+   * have several.
    */
   exchangeFrom?: ExchangeOptionDto[];
   /**
-   * Mammon exchanges in which this item is consumed as an ingredient.
+   * The same exchanges, for an item that is consumed as an ingredient.
    * Player-facing question: "what can I exchange this for?" Sealed
-   * A/S armor lands here. Plural for the same reason as `exchangeFrom`.
+   * armor lands here. Plural for the same reason as `exchangeFrom`.
    */
   exchangeFor?: ExchangeOptionDto[];
   /**
@@ -624,8 +624,8 @@ export function toItemDetailDto(
 
   // Reverse cross-link: every armor set that lists this item as a piece,
   // fully resolved (pieces with icons, bonus skills with description +
-  // effects, optional shield + enchant6 bonuses). Same shape as
-  // `GET /api/[chronicle]/armor-sets/[id]` so consumers can render the
+  // effects, optional shield + enchant6 bonuses). Same shape as one
+  // entry of `GET /api/[chronicle]/armor-sets` so consumers can render the
   // full set in place without a second round-trip. Plural — Tallum Helmet
   // (547) belongs to 3 sets (Tallum Heavy / Light / Robe).
   const partOfSets = getArmorSetsByItemId(chronicle, item.id);
@@ -635,10 +635,10 @@ export function toItemDetailDto(
     );
   }
 
-  // Mammon exchange cross-links. `exchangeFrom` answers "how do I get
+  // Exchange cross-links. `exchangeFrom` answers "how do I get
   // this?" (this item is the production); `exchangeFor` answers "what
   // can I exchange this for?" (this item is an ingredient). Scope is
-  // limited to the parsed Mammon multisells — see parse-multisell.ts.
+  // limited to the parsed multisells — see scripts/parse-multisell.ts.
   const exchangeFromRefs = getExchangesByProductId(chronicle, item.id);
   if (exchangeFromRefs.length > 0) {
     const resolved = exchangeFromRefs
@@ -755,7 +755,7 @@ function toItemQuantityDto(
 /**
  * Resolve one entry of a multisell into the public DTO shape. Returns
  * `null` when the multisell has no NPC reference we can resolve — this
- * shouldn't happen for the Mammon dataset (parser fails loud on missing
+ * shouldn't happen for the parsed files (the parser fails loud on missing
  * `<npcs>`), but it's a defensive guard so callers can `.filter()`.
  */
 function toExchangeOptionDto(

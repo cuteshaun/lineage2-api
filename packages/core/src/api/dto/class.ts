@@ -56,9 +56,8 @@ export interface ClassSkillLearnDto {
    */
   description?: string;
   /**
-   * Resolved icon basename inside `public/icons/`, source-backed
-   * from `skillgrp.dat`. **Omitted** when no source-resolved icon
-   * is available — the public DTO does not inject default / fallback
+   * Resolved icon basename inside `public/icons/`, found by its file
+   * name (`skill0003.png` for skill 3). **Omitted** when there is none — the public DTO does not inject default / fallback
    * icons, so consumers can render their own placeholder. Distinct
    * from NPC skill rendering, which uses fallback icons.
    */

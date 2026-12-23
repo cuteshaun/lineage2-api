@@ -49,9 +49,6 @@ async function main() {
   const drops = await parseDrops(chronicle);
   console.log();
 
-  // Spawns are generated alongside the other datasets but are NOT yet
-  // wired into any public API route or runtime index. First iteration is
-  // foundation-only — see `parse-spawns.ts`.
   const spawns = await parseSpawns(chronicle);
   console.log();
 
@@ -84,21 +81,20 @@ async function main() {
     ? await parseQuestName(chronicle)
     : new Map();
 
-  // regions.json follows the same configured-vs-skip pattern. Stage 1
-  // of M4: emit the artifact only — no DTO/route changes yet.
+  // regions.json follows the same configured-vs-skip pattern.
   console.log();
   const regions = questNameSources.mapRegionsXmlFile
     ? await parseRegions(chronicle)
     : null;
 
-  // huntingzones.json — M7 Stage 1. Same pattern as questname/regions:
+  // huntingzones.json: same pattern as questname/regions:
   // configured ⇒ required at build time, unconfigured ⇒ skip.
   console.log();
   const huntingZones = questNameSources.huntingZoneDatFile
     ? await parseHuntingZones(chronicle)
     : null;
 
-  // hennas.json — M8. Joins hennas.xml (mechanics) with hennagrp-e.dat
+  // hennas.json joins hennas.xml (mechanics) with hennagrp-e.dat
   // (display fields). XML drives canonical row set; DAT decorates.
   console.log();
   const hennas = questNameSources.hennasXmlFile

@@ -21,7 +21,7 @@
  * rules. Then the static tree is checked as the routing serves it
  * (scripts/check-site.mjs), and the assembled function is started from its
  * own directory, as on the platform, and must answer correctly, including
- * for every API URL the pages link to.
+ * for every API URL the pages link to and every count they show.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -163,8 +163,11 @@ export function cleanUrlOverrides(htmlFiles) {
 /**
  * The function's own checks, run with its directory as the working directory.
  * L2_API_LINKS lists the API URLs the pages link to; each must answer 200.
+ * L2_SHOWN_COUNTS has the counts on the pages (shownCounts); each must equal
+ * the total of its public list or, without a list, the raw number of drop rows.
  */
 const SMOKE_TEST = `
+import fs from "node:fs";
 const { handle } = await import("./index.mjs");
 const get = async (url) => {
   const res = await handle(new Request("http://localhost" + url));
@@ -183,8 +186,16 @@ const failed = [];
 for (const [name, url, ok] of checks) if (!ok(await get(url))) failed.push(name);
 const links = JSON.parse(process.env.L2_API_LINKS ?? "[]");
 for (const url of links) if ((await get(url)).status !== 200) failed.push("linked " + url);
+const drops = JSON.parse(fs.readFileSync("data/generated/interlude/drops.json", "utf8"));
+const dropRows = drops.flatMap((npc) => npc.categories.flatMap((category) => category.drops)).length;
+const counts = JSON.parse(process.env.L2_SHOWN_COUNTS);
+for (const { file, label, shown, list } of counts) {
+  const total = list ? (await get("/api/interlude/" + list + "?limit=1")).body.meta.total : dropRows;
+  const expected = total.toLocaleString("en-US");
+  if (shown !== expected) failed.push(file + " shows " + shown + " " + label + " instead of " + expected);
+}
 if (failed.length) { console.error("function smoke test failed: " + failed.join(", ")); process.exit(1); }
-console.log("function smoke test: " + checks.length + " checks OK, " + links.length + " linked API URLs answer 200");
+console.log("function smoke test: " + checks.length + " checks OK, " + links.length + " linked API URLs answer 200, " + counts.length + " shown counts are right");
 `;
 
 function need(rel) {
@@ -244,7 +255,7 @@ function main() {
   execFileSync(process.execPath, ["--input-type=module", "-e", SMOKE_TEST], {
     cwd: fn,
     stdio: "inherit",
-    env: { ...process.env, L2_API_LINKS: JSON.stringify(site.apiLinks) },
+    env: { ...process.env, L2_API_LINKS: JSON.stringify(site.apiLinks), L2_SHOWN_COUNTS: JSON.stringify(site.counts) },
   });
 
   console.log(

@@ -3,8 +3,10 @@ import Base from "../layouts/Base.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import { landingImages } from "../lib/images";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
+import { landingStats } from "../lib/stats";
 
 const img = await landingImages();
+const stats = await landingStats();
 
 const WEBSITE = {
   "@context": "https://schema.org",
@@ -15,12 +17,12 @@ const WEBSITE = {
 };
 
 const STATS = [
-  { icon: img.forgottenBlade, value: "9,206", label: "Items" },
-  { icon: img.gatekeeper, value: "6,472", label: "NPCs" },
-  { icon: img.eyeMonster, value: "3,150", label: "Monsters" },
-  { icon: img.dropsSpoil, value: "40,878", label: "Drops & Spoil" },
-  { icon: img.quests, value: "329", label: "Quests" },
-  { icon: img.compass, value: "209", label: "Locations" },
+  { icon: img.forgottenBlade, value: stats.items, label: "Items" },
+  { icon: img.gatekeeper, value: stats.npcs, label: "NPCs" },
+  { icon: img.eyeMonster, value: stats.monsters, label: "Monsters" },
+  { icon: img.dropsSpoil, value: stats.dropRows, label: "Drops & Spoil" },
+  { icon: img.quests, value: stats.quests, label: "Quests" },
+  { icon: img.compass, value: stats.locations, label: "Locations" },
 ];
 ---
 
@@ -140,7 +142,7 @@ const STATS = [
           <div class={`icon-stats flex flex-col items-center px-4 text-center lg:flex-none ${i % 6 !== 5 ? "lg:stats-sep-right" : ""}`}>
             <img src={stat.icon} width="42" height="42" alt="" loading="lazy" decoding="async" style="image-rendering: pixelated" />
             <div class="mt-3 text-[30px] font-black" style="line-height: 1; color: var(--ink)">
-              {stat.value}
+              {stat.value.toLocaleString("en-US")}
             </div>
             <div class="mt-2.5 text-[13px] font-extrabold uppercase" style="letter-spacing: 0.14em; color: var(--muted)">
               {stat.label}

@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged, 1.1 and 1.2 are done. Next is 1.5, then a stop for the independent review of all three; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Tasks 1.1, 1.2 and 1.5 are done and wait for their independent review; no other task starts before it.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -174,6 +174,19 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 **Tests.** The site build compares the numbers on both pages with the API's totals.
 
 **Done when.** No number is typed in by hand, and the design is unchanged.
+
+**Result.** Done on 2026-12-24.
+
+| Number | Landing before | Overview before | Both now |
+|---|---:|---:|---:|
+| Items | 9,206 | 9,206 | 8,771 |
+| NPCs | 6,472 | 6,472 | 4,354 |
+| Monsters | 3,150 | 3,150 | 2,519 |
+| Drops & Spoil | 40,878 | – | 29,531, only on the landing |
+
+- All other numbers were right and stay. Nothing else in the HTML of the two pages changed, and all style sheets are byte-identical.
+- The site build reads the numbers from the finished pages. A wrong, missing or unknown one stops it. [Which numbers are raw counts](./data-sources.md#every-source-row-is-accounted-for) is in the data record.
+- The landing now uses the workspace packages `@l2api/api` and `@l2api/core`, as the explorer does. No package from outside was added.
 
 ### 1.12 Special abilities on the right weapon
 

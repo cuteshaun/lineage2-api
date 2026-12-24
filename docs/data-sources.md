@@ -28,6 +28,10 @@ Rules the build applies on top are in [`data-normalizations.md`](./data-normaliz
 | Quest scripts | 329 | 329 | one shared helper class is not a quest |
 | Exchange files | 85 | 11 | the allow-list |
 
+The table counts raw records. A public list can be shorter, because copies of an NPC are merged and special ability versions are shown on their base weapon ([rules](./data-normalizations.md)).
+
+**Numbers on the site.** The landing and the explorer's overview show the totals of the public lists. "Drops & Spoil" is the only raw count, the number of drop rows, because no list of the API has all drops. The pages read the numbers when they are built. `pnpm build:site` then compares each one with the API or the dataset and fails if it is wrong.
+
 ## Datapack: aCis 382
 
 | | |

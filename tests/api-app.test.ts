@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import app from "@l2api/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import app, { createApp } from "@l2api/api";
 import { ROUTES } from "../apps/api/src/route-table";
 import * as itemDetail from "@l2api/api/routes/[chronicle]/items/[id]/route";
 import * as itemList from "@l2api/api/routes/[chronicle]/items/route";
@@ -86,6 +86,62 @@ describe("Hono app", () => {
       expect(res.headers.get("cache-control")).toBe("no-store");
       expect(res.headers.get("access-control-allow-origin")).toBe("*");
       expect(await res.json()).toEqual({ error: "Not found", status: 404 });
+    }
+  });
+});
+
+// A bug in a handler, or a deployment without its dataset. Hono's own answer
+// would be a plain-text 500 without any of the promised headers.
+describe("unexpected failures", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  /** The complete answer, so nothing about the cause can be in it. */
+  async function expectJson500(res: Response, body: unknown = { error: "Internal server error", status: 500 }) {
+    expect(res.status).toBe(500);
+    expect(Object.fromEntries(res.headers)).toEqual({ ...CORS, "cache-control": "no-store", "content-type": "application/json" });
+    const text = await res.text();
+    expect(text && JSON.parse(text)).toEqual(body);
+  }
+
+  it.each([
+    ["throws", (cause: Error) => () => { throw cause; }],
+    ["rejects", (cause: Error) => () => Promise.reject(cause)],
+  ])("answers with a JSON 500 when a handler %s, and logs the cause", async (_, handler) => {
+    const cause = new Error("cannot open /var/task/data/secret.json");
+    const failing = createApp();
+    failing.get("/api/failing", handler(cause));
+
+    await expectJson500(await failing.request("/api/failing"));
+    await expectJson500(await failing.request("/api/failing", { method: "HEAD" }), "");
+    expect(vi.mocked(console.error).mock.calls).toEqual([[cause], [cause]]);
+  });
+
+  it("answers the same on every endpoint that cannot read the dataset, and leaves the other errors as they are", async () => {
+    vi.stubEnv("L2API_ROOT", path.join(__dirname, "no-such-folder"));
+    vi.resetModules(); // the dataset that is already loaded
+    const { default: withoutData } = await import("@l2api/api");
+
+    for (const [route] of ROUTES) {
+      if (route === "/api/openapi.json") continue; // part of the code, not of the dataset
+      await expectJson500(await withoutData.request(route.replace(":chronicle", "interlude").replace(":id", "57")));
+    }
+    expect((await withoutData.request("/api/openapi.json")).status).toBe(200);
+
+    for (const [url, status, error] of [
+      ["/api/interlude/items/abc", 400, "Invalid id: abc"],
+      ["/api/bogus/items", 404, "Unknown chronicle: bogus"],
+      ["/api/nope", 404, "Not found"],
+    ] as const) {
+      const res = await withoutData.request(url);
+      expect(res.status).toBe(status);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(await res.json()).toEqual({ error, status });
     }
   });
 });

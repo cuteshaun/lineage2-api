@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Next are 1.1, 1.2 and 1.5, then a stop for their independent review; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged, 1.1 is done. Next are 1.2 and 1.5, then a stop for the independent review of all three; no other task starts before it.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -139,6 +139,11 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 **Tests.** A route that throws: status 500, JSON body, CORS, `no-store`, no message or path from the exception.
 
 **Done when.** The test passes and no other response changes.
+
+**Result.** Done on 2026-12-24.
+- The client gets `{ "error": "Internal server error", "status": 500 }` with CORS headers and `no-store`. The cause is only in the function log.
+- The response diff is empty, because no recorded request fails. With a dataset that was broken on purpose, only the failing answers changed.
+- About 11,000 requests with odd ids and parameters caused no failure. It takes a bug or a broken deployment, so a preview cannot show this answer.
 
 ### 1.2 No long caching of missing files
 

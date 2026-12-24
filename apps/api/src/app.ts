@@ -12,7 +12,7 @@
  *   - other methods on a known route return 405 with an empty body;
  *   - a trailing slash redirects 308 to the slash-less path.
  * Unknown paths return a JSON 404 (`{ error, status }`, no-store) instead of
- * Next.js's HTML page.
+ * Next.js's HTML page, and an unexpected failure returns a JSON 500.
  */
 import { Hono } from "hono";
 import { jsonError } from "./responses";
@@ -39,6 +39,13 @@ export function createApp(): Hono {
       });
     }
     return jsonError("Not found", 404);
+  });
+
+  // A handler threw: a bug or a broken deployment. Only the function log gets
+  // the cause, because its message can contain paths and other internals.
+  app.onError((error) => {
+    console.error(error);
+    return jsonError("Internal server error", 500);
   });
 
   return app;

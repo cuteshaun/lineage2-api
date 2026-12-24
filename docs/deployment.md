@@ -98,7 +98,7 @@ These hold in production today and must survive every deploy:
 
 - Platform-level rate limiting for `/api/*` stays enabled (see above).
 - Application-level Redis/Upstash rate limiting stays out of v1 unless platform limits prove insufficient.
-- API error responses use `Cache-Control: no-store` (covered by `tests/responses.test.ts`).
+- API error responses use `Cache-Control: no-store` (covered by `tests/responses.test.ts`, unexpected failures by `tests/api-app.test.ts`).
 - List endpoints clamp `limit` to the documented maximum of 200.
 
 Tune limits from real traffic, not from imagined traffic.

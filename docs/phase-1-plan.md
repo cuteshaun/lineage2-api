@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged, 1.1 is done. Next are 1.2 and 1.5, then a stop for the independent review of all three; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged, 1.1 and 1.2 are done. Next is 1.5, then a stop for the independent review of all three; no other task starts before it.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -156,6 +156,12 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 **Tests.** Existing icon, script and data file: long caching. Missing ones: 404 without it. Preview deployments keep `noindex`.
 
 **Done when.** The tests pass and a preview deployment shows the same headers.
+
+**Result.** Done on 2026-12-24, except for the check on a preview.
+- All cache headers moved to the `hit` phase. Vercel's page names the phase but not its rules, so the [deployment record](./deployment.md#cache-headers-of-static-files) says how they were found out.
+- Before the change, production sent the long headers with the 404 of every kind of file: scripts, styles, search and data files, icons.
+- The old and the new table were replayed with the published source code of Vercel's router. All 21,539 files of the site keep their headers, and a missing file next to each of them gets none.
+- Open until the branch is pushed: the [check on a preview](./deployment.md#check-on-a-preview). Afterwards `pnpm contract:check` reports one expected difference, the `Cache-Control` of `icons.missing`; previews also have `X-Robots-Tag` on every response.
 
 ### 1.5 Landing and overview counts taken from the data
 

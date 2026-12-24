@@ -361,6 +361,9 @@ If unsure: skim the existing code in the repo first. If the project already uses
 - Successful responses ship the SWR `Cache-Control` header documented
   above; error responses ship `no-store`. Both are set centrally in
   `apps/api/src/responses.ts` — do not override per route.
+- Cache headers of static files belong in the `hit` phase of the routing
+  table (`siteRoutes` in `scripts/build-site.mjs`), so a missing file
+  never gets one (`docs/deployment.md`).
 - Per-IP request-rate abuse is handled at the platform layer
   (Vercel Firewall / WAF), not in application code. Live rule:
   `/api/*` is limited to 60 requests / 10 seconds per IP (see

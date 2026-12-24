@@ -1,10 +1,11 @@
+import { normalizeRoutes, type Route as VercelRoute } from "@vercel/routing-utils";
 import { describe, expect, it } from "vitest";
 import { cleanUrlOverrides, siteRoutes } from "../scripts/build-site.mjs";
 
 // The l2api.dev routing table (Build Output API, scripts/build-site.mjs).
 // A small matcher replays it the way the platform does: host conditions,
 // header and redirect routes, the filesystem, then the routes that handle
-// a miss.
+// a miss, and the "hit" routes for the file that is served.
 
 type Route = {
   src?: string;
@@ -35,17 +36,29 @@ const FILES = new Set([
   "/explorer/404.html",
   "/explorer/_astro/e.js",
   "/explorer/search/interlude/items.0123456789.json",
+  "/explorer/data/interlude/items/57/dropped-by.0123456789.json",
   "/explorer/sitemap.xml",
 ]);
 
 type Resolved = { kind: string; headers?: Record<string, string>; [key: string]: unknown };
 
-function resolve(routes: Route[], path: string, host = "l2api.dev"): Resolved {
+function resolve(table: Route[], path: string, host = "l2api.dev"): Resolved {
   const headers: Record<string, string> = {};
+  const end = table.findIndex((r) => r.handle === "hit");
+  const [routes, hitRoutes] = end < 0 ? [table, []] : [table.slice(0, end), table.slice(end + 1)];
+  // The hit routes see the path of the file that is served, for a missing file
+  // that of the 404 page. They never replace a header (docs/deployment.md).
+  const serve = (file: string, status?: number): Resolved => {
+    for (const r of hitRoutes) {
+      if (!new RegExp(r.src!).test(file)) continue;
+      for (const [k, v] of Object.entries(r.headers!)) headers[k.toLowerCase()] ??= v;
+    }
+    return { kind: "static", file, status, headers };
+  };
   for (const r of routes) {
     if (r.handle === "filesystem") {
       const file = path === "/" ? "/index" : path;
-      if (FILES.has(file)) return { kind: "static", file, headers };
+      if (FILES.has(file)) return serve(file);
       continue;
     }
     if (r.has && !r.has.every((h) => h.type === "host" && new RegExp(`^(?:${h.value})$`).test(host))) continue;
@@ -57,7 +70,7 @@ function resolve(routes: Route[], path: string, host = "l2api.dev"): Resolved {
       continue;
     }
     if (r.status && r.headers?.Location) return { kind: "redirect", status: r.status, location: sub(r.headers.Location) };
-    if (r.dest && r.status) return { kind: "static", file: sub(r.dest), status: r.status, headers };
+    if (r.dest && r.status) return serve(sub(r.dest), r.status);
     if (r.dest) return { kind: "function", dest: sub(r.dest), headers };
     if (r.status === 404) return { kind: "notfound" };
   }
@@ -113,17 +126,46 @@ describe("site routes", () => {
 
   it("caches hashed files for a year and icons for a day", () => {
     const cache = (path: string) => resolve(prod, path).headers?.["cache-control"];
-    for (const path of ["/_astro/a.css", "/docs/_astro/d.css", "/explorer/_astro/e.js", "/explorer/search/interlude/items.0123456789.json"]) {
+    for (const path of [
+      "/_astro/a.css",
+      "/docs/_astro/d.css",
+      "/explorer/_astro/e.js",
+      "/explorer/search/interlude/items.0123456789.json",
+      "/explorer/data/interlude/items/57/dropped-by.0123456789.json",
+    ]) {
       expect(cache(path)).toBe("public, max-age=31536000, immutable");
     }
     expect(cache("/icons/x.png")).toBe("public, max-age=86400, stale-while-revalidate=604800");
     expect(cache("/docs/endpoints")).toBeUndefined();
   });
 
+  it("sets no cache header for a missing file, so nobody keeps its 404", () => {
+    for (const path of [
+      "/_astro/missing.css",
+      "/docs/_astro/missing.css",
+      "/explorer/_astro/missing.js",
+      "/explorer/search/interlude/items.0000000000.json",
+      "/explorer/data/interlude/items/57/dropped-by.0000000000.json",
+      "/icons/missing.png",
+    ]) {
+      expect(resolve(prod, path).status).toBe(404);
+      expect(resolve(prod, path).headers).toEqual({});
+      expect(resolve(preview, path).headers).toEqual({ "x-robots-tag": "noindex, nofollow, noarchive" });
+    }
+    // The same for every rule that is added later: none may run before a file was found.
+    const setsCaching = (r: Route) => Object.keys(r.headers ?? {}).some((name) => name.toLowerCase() === "cache-control");
+    expect(prod.slice(0, prod.findIndex((r) => r.handle === "hit")).filter(setsCaching)).toEqual([]);
+  });
+
+  it("is a table that Vercel accepts", () => {
+    for (const table of [prod, preview]) expect(normalizeRoutes(table as VercelRoute[]).error).toBeNull();
+  });
+
   it("marks every preview response noindex, and no production response", () => {
     expect(resolve(preview, "/about").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
     expect(resolve(preview, "/docs/endpoints").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
     expect(resolve(preview, "/api/interlude/items/57").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
+    expect(resolve(preview, "/icons/x.png").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
     expect(resolve(prod, "/about").headers?.["x-robots-tag"]).toBeUndefined();
   });
 

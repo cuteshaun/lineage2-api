@@ -100,29 +100,28 @@ function explorerRules(base) {
   };
 }
 
+/** Rules in vercel.json syntax, compiled to routes. */
+function compile(rules) {
+  const { routes, error } = getTransformedRoutes(rules);
+  if (error) throw new Error(`routing: ${error.message}`);
+  return routes;
+}
+
 /** Routes for config.json. Previews also get `X-Robots-Tag: noindex`. */
 export function siteRoutes({ production }) {
   const explorer = explorerRules("/explorer");
-  const { routes, error } = getTransformedRoutes({
-    cleanUrls: true,
-    trailingSlash: false,
-    redirects: explorer.redirects,
-    headers: [
-      { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
-      { source: "/docs/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
-      ...explorer.headers,
-      { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
-      ...(production ? [] : [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }]),
-    ],
-    // One function serves /api and every /api/* path (apps/api/src/vercel.ts).
-    rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
-  });
-  if (error) throw new Error(`routing: ${error.message}`);
   return [
     // Before anything else, so an old URL needs only one redirect.
     ...LEGACY_HOST_ROUTES,
     ...VERCEL_APP_ROUTES,
-    ...routes,
+    ...compile({
+      cleanUrls: true,
+      trailingSlash: false,
+      redirects: explorer.redirects,
+      headers: production ? [] : [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }],
+      // One function serves /api and every /api/* path (apps/api/src/vercel.ts).
+      rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
+    }),
     // After a filesystem miss: unknown API paths are the function's business
     // (JSON 404); any other path gets its app's 404 page with a 404 status,
     // served by its file name (Astro's Vercel adapter routes 404 pages the
@@ -130,6 +129,17 @@ export function siteRoutes({ production }) {
     { src: "^/api(/.*)?$", status: 404 },
     ...MOUNTS.map(({ base }) => ({ src: `^${base}(?:/.*)?$`, dest: `${base}/404.html`, status: 404 })),
     { src: "^/.*$", dest: "/404.html", status: 404 },
+    // After a file was found, never for a missing one: its 404 would stay in
+    // browsers for as long as the file itself (docs/deployment.md).
+    { handle: "hit" },
+    ...compile({
+      headers: [
+        { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+        { source: "/docs/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+        ...explorer.headers,
+        { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
+      ],
+    }),
   ];
 }
 

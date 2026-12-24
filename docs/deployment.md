@@ -65,6 +65,62 @@ branch builds a preview. Only the maintainer pushes, by hand.
 Automated tools and AI agents commit locally and stop there: no
 `git push`, no force-push, no remote branch deletion.
 
+## Cache headers of static files
+
+`siteRoutes` in `scripts/build-site.mjs` sets them. Everything else gets
+Vercel's default, `public, max-age=0, must-revalidate`.
+
+| Files | `Cache-Control` | Why |
+|---|---|---|
+| `/_astro/*`, `/docs/_astro/*`, `/explorer/_astro/*`, `/explorer/search/*`, `/explorer/data/*` | `public, max-age=31536000, immutable` | A changed file has a new name |
+| `/icons/*` | `public, max-age=86400, stale-while-revalidate=604800` | The name stays the same when a file changes |
+
+The rules belong in the `hit` phase of the routing table, which runs only
+for files that exist. Until 2026-12-24 they stood in front of the
+filesystem check. There they also applied to the 404 of a missing file,
+and browsers could keep it for up to a year.
+
+Vercel's [documentation](https://vercel.com/docs/build-output-api/configuration#handler-route)
+(checked 2026-12-24) says that a route is only used in its phase. It does
+not say when `hit` runs or which path it compares. Two other sources do:
+
+- [Vercel's router](https://github.com/vercel/vercel/blob/1171826449869b98c484b5932583f70cace3f924/internals/cli-core/src/util/dev/server.ts)
+  for local development enters `hit` once a file was found and compares
+  the path of the file that is served. For a missing file that is
+  `/404.html`. A `hit` route never replaces a header that is already set.
+- Vercel builds Next.js sites with the same kind of rule. On nextjs.org a
+  missing script has the default header, an existing one is `immutable`.
+
+### Check on a preview
+
+Needed after a change to the routing table, because no local tool runs it
+the way the platform does. With the bypass secret from the project
+settings in `VERCEL_AUTOMATION_BYPASS_SECRET`:
+
+```bash
+BASE=https://<preview>.vercel.app
+get() { curl -s -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" "$BASE$1" "${@:2}"; }
+for page in / /docs /explorer/interlude/items /explorer/interlude/items/57; do get $page; done |
+  grep -oE '/(docs/|explorer/)?(_astro|search|data|icons)/[^"&?]+\.[a-z0-9]+' | sort -u |
+  while read -r file; do
+    for url in "$file" "${file%/*}/missing-${file##*/}"; do
+      get "$url" -o /dev/null -w "%{http_code} | %header{cache-control} | %header{x-robots-tag}\n"
+    done
+  done | sort | uniq -c
+```
+
+It asks for every file that four pages use, and for a missing file next to
+each of them. Exactly these three lines are right; the counts can differ:
+
+```text
+  29 200 | public, max-age=31536000, immutable | noindex, nofollow, noarchive
+  58 200 | public, max-age=86400, stale-while-revalidate=604800 | noindex, nofollow, noarchive
+  87 404 | public, max-age=0, must-revalidate | noindex, nofollow, noarchive
+```
+
+No output at all means that the preview refused the requests. After the
+deployment, `BASE=https://l2api.dev` gives the same without `noindex`.
+
 ## API protection
 
 ### Live WAF configuration (verified 2026-12-09)
@@ -100,6 +156,7 @@ These hold in production today and must survive every deploy:
 - Application-level Redis/Upstash rate limiting stays out of v1 unless platform limits prove insufficient.
 - API error responses use `Cache-Control: no-store` (covered by `tests/responses.test.ts`, unexpected failures by `tests/api-app.test.ts`).
 - List endpoints clamp `limit` to the documented maximum of 200.
+- A missing static file never gets a long cache header (see [above](#cache-headers-of-static-files); covered by `tests/site-routes.test.ts`).
 
 Tune limits from real traffic, not from imagined traffic.
 

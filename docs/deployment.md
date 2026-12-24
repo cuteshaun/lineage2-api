@@ -121,6 +121,36 @@ each of them. Exactly these three lines are right; the counts can differ:
 No output at all means that the preview refused the requests. After the
 deployment, `BASE=https://l2api.dev` gives the same without `noindex`.
 
+**Redirects**, in the same shell:
+
+```bash
+for url in /about.html /docs/ /explorer /explorer/interlude/npcs/12774 /api/interlude/items/57/; do
+  get "$url" -o /dev/null -w "%{http_code} | $url | %header{location} | %header{x-robots-tag}\n"
+done
+```
+
+Status and target have to be these; the last column is open:
+
+```text
+308 | /about.html | /about | ?
+308 | /docs/ | /docs | ?
+307 | /explorer | /explorer/interlude | ?
+308 | /explorer/interlude/npcs/12774 | /explorer/interlude/monsters/12774 | ?
+308 | /api/interlude/items/57/ | /api/interlude/items/57 | ?
+```
+
+On a preview, `siteRoutes` marks pages, files, API answers and 404s
+`noindex`. It does not mark redirects, because they end the routing before
+that rule. Vercel adds a
+[`noindex` of its own](https://vercel.com/docs/headers/response-headers#x-robots-tag)
+to previews, but does not say whether redirects get it too. **That is not
+known yet**: write the result down here. An empty column is no fault,
+because the page behind the redirect is marked and a preview needs a
+login. On production the column is always empty.
+
+Redirects from the old subdomains depend on the host name, so a preview
+cannot show them.
+
 ## API protection
 
 ### Live WAF configuration (verified 2026-12-09)

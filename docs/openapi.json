@@ -1171,6 +1171,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1240,6 +1250,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1353,6 +1373,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1452,6 +1482,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1612,6 +1652,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1681,6 +1731,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1768,6 +1828,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1845,6 +1915,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1915,6 +1995,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2075,6 +2165,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2145,6 +2245,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2230,6 +2340,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2307,6 +2427,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2372,6 +2502,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2455,6 +2595,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2520,6 +2670,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2603,6 +2763,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2675,6 +2845,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2740,6 +2920,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2823,6 +3013,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -2888,6 +3088,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2967,6 +3177,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -3027,6 +3247,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3101,6 +3331,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -3161,6 +3401,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3321,6 +3571,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -3390,6 +3650,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3549,6 +3819,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -3618,6 +3898,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3698,6 +3988,16 @@
           },
           "404": {
             "description": "Unknown chronicle, or no entity with this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure on the server. The message is always `Internal server error`.",
             "content": {
               "application/json": {
                 "schema": {

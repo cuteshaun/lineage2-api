@@ -107,7 +107,11 @@ function compile(rules) {
   return routes;
 }
 
-/** Routes for config.json. Previews also get `X-Robots-Tag: noindex`. */
+/**
+ * Routes for config.json. On a preview, pages, files, API answers and 404s
+ * also get `X-Robots-Tag: noindex`. Redirects do not: they come first and end
+ * the routing.
+ */
 export function siteRoutes({ production }) {
   const explorer = explorerRules("/explorer");
   return [

@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Tasks 1.1, 1.2 and 1.5 are done and wait for their independent review; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Tasks 1.1, 1.2 and 1.5 are done. The independent review approved them on 2026-12-24, and its minor findings are fixed. The [check on a preview](./deployment.md#check-on-a-preview) is open. No other task may start until the maintainer says so.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -142,7 +142,8 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Result.** Done on 2026-12-24.
 - The client gets `{ "error": "Internal server error", "status": 500 }` with CORS headers and `no-store`. The cause is only in the function log.
-- The response diff is empty, because no recorded request fails. With a dataset that was broken on purpose, only the failing answers changed.
+- OpenAPI lists the 500 for every endpoint, with the same schema as 400 and 404. That is the only difference in the response diff, because no recorded request fails. With a dataset that was broken on purpose, only the failing answers changed.
+- One [gap](./limitations.md#error-handling) stays: Hono 4 does not pass on a thrown value that is no `Error`. The API code throws none.
 - About 11,000 requests with odd ids and parameters caused no failure. It takes a bug or a broken deployment, so a preview cannot show this answer.
 
 ### 1.2 No long caching of missing files
@@ -161,7 +162,8 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 - All cache headers moved to the `hit` phase. Vercel's page names the phase but not its rules, so the [deployment record](./deployment.md#cache-headers-of-static-files) says how they were found out.
 - Before the change, production sent the long headers with the 404 of every kind of file: scripts, styles, search and data files, icons.
 - The old and the new table were replayed with the published source code of Vercel's router. All 21,539 files of the site keep their headers, and a missing file next to each of them gets none.
-- Open until the branch is pushed: the [check on a preview](./deployment.md#check-on-a-preview). Afterwards `pnpm contract:check` reports one expected difference, the `Cache-Control` of `icons.missing`; previews also have `X-Robots-Tag` on every response.
+- Open until the branch is pushed: the [check on a preview](./deployment.md#check-on-a-preview), including its redirects. The routing table does not mark those `noindex`; a test and this page had claimed that it marks every answer.
+- After the deployment, `pnpm contract:check` reports two expected differences until 1.11 records a new baseline: the `Cache-Control` of `icons.missing`, and the body of `openapi` because of 1.1.
 
 ### 1.5 Landing and overview counts taken from the data
 

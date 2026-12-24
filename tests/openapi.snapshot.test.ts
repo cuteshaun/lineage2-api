@@ -119,7 +119,7 @@ test("GET /api/openapi.json — every public route has a path entry", async () =
   expect(paths).toEqual(EXPECTED_PATHS);
 });
 
-test("GET /api/openapi.json — operations carry chronicle param and 200/400/404 responses", async () => {
+test("GET /api/openapi.json — operations carry chronicle param, a 200, and 400/404/500 as ApiError", async () => {
   const body = await fetchDocument();
 
   for (const [pathKey, item] of Object.entries(body.paths ?? {})) {
@@ -127,8 +127,11 @@ test("GET /api/openapi.json — operations carry chronicle param and 200/400/404
     expect(op, `${pathKey} must define a GET operation`).toBeDefined();
 
     const responses = op?.responses ?? {};
-    for (const status of ["200", "400", "404"]) {
-      expect(responses[status], `${pathKey} must document a ${status}`).toBeDefined();
+    expect(responses["200"], `${pathKey} must document a 200`).toBeDefined();
+    for (const status of ["400", "404", "500"]) {
+      expect(responses[status], `${pathKey} must document a ${status} with the ApiError schema`).toMatchObject({
+        content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } },
+      });
     }
 
     const chronicle = (op?.parameters ?? []).find(

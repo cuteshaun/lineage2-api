@@ -122,6 +122,19 @@ describe("unexpected failures", () => {
     expect(vi.mocked(console.error).mock.calls).toEqual([[cause], [cause]]);
   });
 
+  // Hono 4 hands onError nothing but Error objects (docs/limitations.md, "Error
+  // handling"). If this fails after an upgrade, the gap is closed: update the docs.
+  it.each([
+    ["throws", () => { throw "text"; }],
+    ["rejects with", () => Promise.reject("text")],
+  ])("does not see a value that is no Error when a handler %s it", async (_, handler) => {
+    const failing = createApp();
+    failing.get("/api/failing", handler);
+
+    await expect(async () => failing.request("/api/failing")).rejects.toBe("text");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("answers the same on every endpoint that cannot read the dataset, and leaves the other errors as they are", async () => {
     vi.stubEnv("L2API_ROOT", path.join(__dirname, "no-such-folder"));
     vi.resetModules(); // the dataset that is already loaded

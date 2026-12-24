@@ -25,7 +25,7 @@ Hono, Astro and the single Vercel deployment stay. Running costs stay minimal: V
 
 | Phase | Goal | Status | Finished when |
 |---|---|---|---|
-| 1 | Correct Interlude data | In progress. 1.0, 1.7, 1.6, 1.1, 1.2 and 1.5 are done; next is the independent review of 1.1, 1.2 and 1.5 | Every known wrong value is fixed or documented |
+| 1 | Correct Interlude data | In progress. 1.0, 1.7, 1.6, 1.1, 1.2 and 1.5 are done and reviewed; next is the check of 1.2 on a preview | Every known wrong value is fixed or documented |
 | 2 | Find things: filters, links, phones | Planned | Every catalog has fitting filters, every page is reachable through plain links, everything works on a phone |
 | 3 | Recipes, crafting, skills, quest items | Planned | Recipes and skills can be listed through the API, and the planner's totals match recipes checked by hand |
 | 4 | High Five | Planned; the private part starts during phase 1 | High Five passes the [checklist](#checklist-for-a-new-chronicle) and Interlude responses are unchanged |

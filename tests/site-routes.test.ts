@@ -69,7 +69,11 @@ function resolve(table: Route[], path: string, host = "l2api.dev"): Resolved {
       for (const [k, v] of Object.entries(r.headers)) headers[k.toLowerCase()] = sub(v);
       continue;
     }
-    if (r.status && r.headers?.Location) return { kind: "redirect", status: r.status, location: sub(r.headers.Location) };
+    if (r.status && r.headers?.Location) {
+      // A redirect carries what earlier rules have set, in this table nothing.
+      const earlier = Object.keys(headers).length > 0 ? { headers } : {};
+      return { kind: "redirect", status: r.status, location: sub(r.headers.Location), ...earlier };
+    }
     if (r.dest && r.status) return serve(sub(r.dest), r.status);
     if (r.dest) return { kind: "function", dest: sub(r.dest), headers };
     if (r.status === 404) return { kind: "notfound" };
@@ -161,12 +165,26 @@ describe("site routes", () => {
     for (const table of [prod, preview]) expect(normalizeRoutes(table as VercelRoute[]).error).toBeNull();
   });
 
-  it("marks every preview response noindex, and no production response", () => {
-    expect(resolve(preview, "/about").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
-    expect(resolve(preview, "/docs/endpoints").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
-    expect(resolve(preview, "/api/interlude/items/57").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
-    expect(resolve(preview, "/icons/x.png").headers?.["x-robots-tag"]).toBe("noindex, nofollow, noarchive");
-    expect(resolve(prod, "/about").headers?.["x-robots-tag"]).toBeUndefined();
+  it("marks the pages, files, API answers and 404s of a preview noindex, but nothing in production", () => {
+    const robots = (table: Route[], path: string) => resolve(table, path).headers?.["x-robots-tag"];
+    for (const path of ["/about", "/docs/endpoints", "/icons/x.png", "/api/interlude/items/57", "/nope", "/docs/nope"]) {
+      expect(robots(preview, path)).toBe("noindex, nofollow, noarchive");
+      expect(robots(prod, path)).toBeUndefined();
+    }
+  });
+
+  it("does not mark the redirects of a preview: they end the routing before the noindex rule", () => {
+    // Whether Vercel adds a header of its own to them, only a preview can tell
+    // (docs/deployment.md, "Check on a preview").
+    for (const [path, status, location] of [
+      ["/about.html", 308, "/about"],
+      ["/docs/", 308, "/docs"],
+      ["/explorer", 307, "/explorer/interlude"],
+      ["/explorer/interlude/npcs/12774", 308, "/explorer/interlude/monsters/12774"],
+      ["/api/interlude/items/57/", 308, "/api/interlude/items/57"],
+    ] as const) {
+      expect(resolve(preview, path)).toEqual({ kind: "redirect", status, location });
+    }
   });
 
   it("redirects every docs.l2api.dev URL to l2api.dev/docs in one hop", () => {

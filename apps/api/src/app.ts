@@ -43,6 +43,8 @@ export function createApp(): Hono {
 
   // A handler threw: a bug or a broken deployment. Only the function log gets
   // the cause, because its message can contain paths and other internals.
+  // Hono 4 calls this for Error objects only, so never throw anything else
+  // (docs/limitations.md, "Error handling").
   app.onError((error) => {
     console.error(error);
     return jsonError("Internal server error", 500);

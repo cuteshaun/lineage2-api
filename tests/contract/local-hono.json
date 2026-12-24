@@ -1,8 +1,8 @@
 {
   "meta": {
     "base": "http://127.0.0.1:8787",
-    "recordedAt": "2026-12-04T03:27:25.214Z",
-    "commit": "472b867",
+    "recordedAt": "2026-12-24T12:25:08.850Z",
+    "commit": "c455012",
     "cases": 63
   },
   "results": {
@@ -988,8 +988,8 @@
       "etag": false,
       "body": {
         "kind": "json",
-        "sha256": "817c7557249eee9f93ae3ae380c330cba01a590a92d817d6ae2a6cbfc9c38f46",
-        "size": 60286,
+        "sha256": "8ca438c36a5ce87e2c58c11de5d5a81edc4e6ac663489a5dc626945ff1c752f8",
+        "size": 65926,
         "summary": {
           "keys": [
             "components",

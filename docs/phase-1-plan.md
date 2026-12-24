@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done, and the findings of their independent review are fixed. The last fix waits for its final check; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Next are 1.1, 1.2 and 1.5, then a stop for their independent review; no other task starts before it.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -22,6 +22,7 @@ If a task shows that something outside this scope is wrong, it gets a row in the
 | 3 | [1.1](#11-json-error-for-unexpected-failures) JSON error | – |
 | 3 | [1.2](#12-no-long-caching-of-missing-files) Caching of missing files | – |
 | 3 | [1.5](#15-landing-and-overview-counts-taken-from-the-data) Counts from the data | – |
+| | **Stop for an independent review of 1.1, 1.2 and 1.5** | |
 | 4 | [1.12](#112-special-abilities-on-the-right-weapon) Special abilities, with its own focused review | 1.6 |
 | 4 | [1.14](#114-no-placeholder-text-on-npc-skills) Placeholder text | 1.6 |
 | 4 | [1.4](#14-apella-exchange-real-price-clan-reputation-by-name) Apella exchange | 1.6 |
@@ -88,7 +89,7 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 - `package.json` names `pnpm@10.34.10` and Node.js `24.x`, and CI reads both there. Vercel takes only the major versions from it, for the build and for the API function; pnpm then switches to the exact release by itself ([details](./deployment.md#which-pnpm-a-deployment-uses)).
 - `node_modules` was installed again with the pinned pnpm. `pnpm-lock.yaml` did not change.
 - `pnpm lint` has no warnings and now fails on new ones.
-- Open until the branch is pushed: the first CI run on Node.js 24, and the versions in the first Vercel build log. The first preview also has to show the runtime of the function, that it finds the dataset, some API responses with their cache headers, and the existing redirects.
+- Checked after the merge on 2026-12-23: CI runs on Node.js 24, and production has no differences from `tests/contract/production.json` and still redirects the old addresses. Open: the versions in a Vercel build log and the runtime of the function.
 
 ### 1.6 Reproducible data pipeline
 
@@ -113,12 +114,12 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Not included.** Other chronicles, a general extraction framework, moving or deleting client files.
 
-**Result.** Done on 2026-12-22. The last fix of the review waits for its final check.
+**Result.** Done on 2026-12-22.
 - Two builds in a fresh clone, each from an empty folder, gave the 16 committed files byte for byte.
 - A changed, missing or extra source file and a failing parser left the dataset as it was. `pnpm verify:data` named every edited dataset file, client file, override and parser. The icons share one checksum: it tells that an icon changed, not which one.
 - The response diff between `main` and this branch is empty, with 93,349 answers on each side.
 - Parsers no longer run on their own; `pnpm build:data` runs all of them. `skillname-e.dat` is now required: without it, skill texts disappeared with only a warning.
-- Open until the branch is pushed: the first run of the two new CI checks.
+- Both new CI checks ran for the first time in pull request 8 and passed.
 
 **Review.** The independent review of 2026-12-22 found three blockers and four smaller points. All are fixed. What was wrong in the code has tests that fail without the fix.
 - **Two builds at the same time** could publish an incomplete dataset, and `--update-manifest` accepted it. Now a second build stops at once, and an incomplete dataset is always refused.

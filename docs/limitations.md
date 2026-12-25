@@ -1,6 +1,6 @@
 # Known limitations and infrastructure thresholds
 
-What the data cannot tell, and at which point the hosting setup needs a closer look.
+What the data cannot tell, which failure the API does not catch, and at which point the hosting setup needs a closer look.
 
 - Wrong values that will be fixed are listed in [`data-normalizations.md`](./data-normalizations.md#errors), not here.
 - What API clients can rely on is in [`api-contract.md`](./api-contract.md). The short public version is the docs site's Scope page.
@@ -33,6 +33,12 @@ What the data cannot tell, and at which point the hosting setup needs a closer l
 | Catalog endpoints | `/quests`, `/hennas`, `/armor-sets`, `/locations`, `/classes` and `/regions` ignore query parameters | A filter has no effect and gives no error | 2.2–2.4 |
 
 Not read from the datapack at all: fishing, manor seeds, teleports, augmentation, castles and clan halls, doors, zones.
+
+## Error handling
+
+An unexpected failure is answered with a [JSON 500](./api-contract.md#whats-locked). There is one gap: Hono 4 passes only `Error` objects to `onError` (`apps/api/src/app.ts`). If code throws anything else, such as a string, the client gets an empty 500 without JSON, CORS headers and `no-store`, and the cause is not in the function log.
+
+This does not happen today. The API code throws only `Error` objects, and so do JavaScript and Node.js when something fails. Keep it that way: the gap is documented, not worked around, and a test in `tests/api-app.test.ts` describes it. According to its [migration guide](https://hono.dev/docs/guides/migrating-to-v5#non-error-throws-go-to-onerror), Hono 5 closes it.
 
 ## Infrastructure thresholds
 

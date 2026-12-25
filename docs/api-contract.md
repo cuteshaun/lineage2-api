@@ -787,10 +787,10 @@ any drift between the schema and the hand-written interface fails
 **Every public route** is registered in
 `scripts/audit/generate-openapi.ts` with its path/query parameters,
 the `{ data }` / `{ data, meta }` envelopes, and the shared
-`{ error, status }` error schema. List/summary, drop, item-source,
-shop, meta-count, raw-spawn, and henna-detail schemas are **exact**
-and carry the same compile-time `Equals` assertions (checked by
-`pnpm typecheck:scripts`).
+`{ error, status }` error schema for 400, 404 and 500. List/summary,
+drop, item-source, shop, meta-count, raw-spawn, and henna-detail
+schemas are **exact** and carry the same compile-time `Equals`
+assertions (checked by `pnpm typecheck:scripts`).
 
 **Not exact yet:** the large detail schemas (`ItemDetail`,
 `NpcDetail`, `QuestDetail`, `ClassDetail`, `ArmorSet`, `RawNpc`) are
@@ -813,7 +813,7 @@ so consumers and future contributors share one baseline.
 ### What's locked
 
 - **Field names and types** on every DTO documented in this file are snapshot-locked. Removing or renaming a field, or narrowing its type, is a breaking change requiring a major-version bump.
-- **Response envelopes** are stable: single-entity responses are `{ data: T }`; list responses are `{ data: T[], meta: { total, limit, offset } }`; errors are `{ error: string, status: number }`. The `meta.total` field is always present on list endpoints, even when pagination is disabled (in which case `total === data.length` and `limit === total`).
+- **Response envelopes** are stable: single-entity responses are `{ data: T }`; list responses are `{ data: T[], meta: { total, limit, offset } }`; errors are `{ error: string, status: number }`, also when the server fails unexpectedly: then the answer is `500` with the message `Internal server error` and says nothing about the cause (with [one known gap](./limitations.md#error-handling)). The `meta.total` field is always present on list endpoints, even when pagination is disabled (in which case `total === data.length` and `limit === total`).
 - **Query parameters** documented in [`api.md`](./api.md#list-endpoint-query-params) are stable. An invalid value answers `400`. A parameter the endpoint does not know is ignored.
 - **The raw / public boundary** is stable. Raw endpoints (`/api/[chronicle]/raw/...`) carry no DTO enrichment fields and never gain them in v1.x. Cleaned-layer fields like `region`, `location`, `primaryRegion?`, `primaryLocation?`, `startsQuests` stay on the cleaned layer only.
 - **Optional / nullable disclosure rules** are stable. Documented `null`s are returned as `null`, never silently omitted. Documented optional fields are omitted when their underlying source is empty, never returned as empty arrays or `null`.

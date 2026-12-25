@@ -25,7 +25,7 @@ Hono, Astro and the single Vercel deployment stay. Running costs stay minimal: V
 
 | Phase | Goal | Status | Finished when |
 |---|---|---|---|
-| 1 | Correct Interlude data | Approved. 1.0, 1.7 and 1.6 are done, and the review findings on 1.7 and 1.6 are fixed; next is the final check of the last fix | Every known wrong value is fixed or documented |
+| 1 | Correct Interlude data | In progress. 1.0, 1.7, 1.6, 1.1, 1.2 and 1.5 are done and reviewed; next is the check of 1.2 on a preview | Every known wrong value is fixed or documented |
 | 2 | Find things: filters, links, phones | Planned | Every catalog has fitting filters, every page is reachable through plain links, everything works on a phone |
 | 3 | Recipes, crafting, skills, quest items | Planned | Recipes and skills can be listed through the API, and the planner's totals match recipes checked by hand |
 | 4 | High Five | Planned; the private part starts during phase 1 | High Five passes the [checklist](#checklist-for-a-new-chronicle) and Interlude responses are unchanged |
@@ -51,19 +51,19 @@ A blocked task does not hold up its phase; take the next one that is free.
 
 - **Effort:** S is one small commit. M is one pull request that needs a careful review. L is several pull requests.
 - **Priority:** P0 means something published is wrong, or a P0 task needs it. P1 is next, P2 later, P3 waits for evidence.
-- **Status:** Done; Next (being worked on); Approved (decided, starts after the review of 1.7 and 1.6); Planned.
+- **Status:** Done; Next (being worked on); Approved (decided, not started); Planned.
 
 ### Phase 1: correct Interlude data
 
 | ID | Task | Effort | Priority | Needs | Status |
 |---|---|---|---|---|---|
 | 1.0 | Audit of the existing data normalizations | M | P0 | – | **Done** 2026-12-22 |
-| 1.1 | JSON error for unexpected failures | S | P0 | – | Approved |
-| 1.2 | No long caching of missing files | S | P1 | – | Approved |
+| 1.1 | JSON error for unexpected failures | S | P0 | – | **Done** 2026-12-24 |
+| 1.2 | No long caching of missing files | S | P1 | – | **Done** 2026-12-24, the check on a preview is open |
 | 1.3 | Correct `rollCount` in drop lists | S | P0 | 1.6 | Approved |
 | 1.4 | Apella exchange: real Adena price, Clan Reputation by name | S | P0 | 1.6 | Approved |
-| 1.5 | Landing and overview counts taken from the data | S | P1 | – | Approved |
-| 1.6 | Reproducible data pipeline: source manifest, safe build, response diff | M | P0 | 1.7 | **Done** 2026-12-22, the last fix waits for its final check |
+| 1.5 | Landing and overview counts taken from the data | S | P1 | – | **Done** 2026-12-24 |
+| 1.6 | Reproducible data pipeline: source manifest, safe build, response diff | M | P0 | 1.7 | **Done** 2026-12-22 |
 | 1.7 | Pinned toolchain, corrected documentation | S | P1 | – | **Done** 2026-12-22 |
 | 1.8 | Quest repeatability, levels and start NPCs from the client | M | P0 | 1.6 | Approved |
 | 1.9 | Quest rewards with several outcomes | M | P0 | 1.6, 4.0 | Approved, fields final after 4.0 |

@@ -13,6 +13,8 @@
  *   - Each app has its 404 page.
  *   - Every sitemap (and robots.txt Sitemap line) is served, and every URL
  *     in it is a served page.
+ *   - The landing and the explorer's overview show their counts. The numbers
+ *     are returned for the function smoke test, which compares them.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -22,6 +24,44 @@ const RETIRED = /^https?:\/\/(?:docs|explorer)\.l2api\.dev(?:[/?#:]|$)/;
 export const SITEMAPS = ["/sitemap.xml", "/docs/sitemap-index.xml", "/explorer/sitemap.xml"];
 
 const isStub = (html) => html.includes('http-equiv="refresh"');
+
+/**
+ * The pages with counts: how label and number stand in the HTML, and which
+ * list of the API each label means. "Drops & Spoil" has no list (null): it is
+ * the number of drop rows in the dataset.
+ */
+const COUNTS = [
+  {
+    file: "index.html",
+    pattern: /<div[^>]*>\s*(?<shown>[\d.,]+)\s*<\/div>\s*<div[^>]*>\s*(?<label>[^<]+?)\s*<\/div>/g,
+    lists: { Items: "items", NPCs: "npcs", Monsters: "monsters", "Drops &amp; Spoil": null, Quests: "quests", Locations: "locations" },
+  },
+  {
+    file: "explorer/interlude.html",
+    pattern: /<h2[^>]*>(?<label>[^<]+)<\/h2><span[^>]*>(?<shown>[\d.,]+)<\/span>/g,
+    lists: {
+      Items: "items",
+      NPCs: "npcs",
+      Monsters: "monsters",
+      Quests: "quests",
+      Classes: "classes",
+      "Armor Sets": "armor-sets",
+      Hennas: "hennas",
+      Locations: "locations",
+    },
+  },
+];
+
+/** Every count as a visitor sees it. Throws if a page lacks one or has an unknown one. */
+export function shownCounts(read) {
+  return COUNTS.flatMap(({ file, pattern, lists }) => {
+    const counts = [...read(file).matchAll(pattern)].map(({ groups: { label, shown } }) => ({ file, label, shown, list: lists[label] }));
+    const labels = counts.map((c) => c.label).sort().join(", ");
+    const expected = Object.keys(lists).sort().join(", ");
+    if (labels !== expected) throw new Error(`site check: ${file} has counts for: ${labels || "nothing"}. Expected: ${expected}`);
+    return counts;
+  });
+}
 
 export function checkSite(staticDir, overrides, mounts, notFoundPages) {
   const is404 = (rel) => notFoundPages.includes(rel);
@@ -118,5 +158,5 @@ export function checkSite(staticDir, overrides, mounts, notFoundPages) {
   if (errors.length) {
     throw new Error(`site check: ${errors.length} problem(s):\n${errors.slice(0, 50).join("\n")}${errors.length > 50 ? "\n…" : ""}`);
   }
-  return { apiLinks: [...apiLinks].sort(), links, sitemapUrls, pages };
+  return { apiLinks: [...apiLinks].sort(), links, sitemapUrls, pages, counts: shownCounts(read) };
 }

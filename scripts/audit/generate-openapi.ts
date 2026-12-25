@@ -546,6 +546,11 @@ const ERROR_404 = {
   ...jsonContent(ApiErrorSchema),
 };
 
+const ERROR_500 = {
+  description: "Unexpected failure on the server. The message is always `Internal server error`.",
+  ...jsonContent(ApiErrorSchema),
+};
+
 /** `{ data: [...], meta: {...} }` — paginated or single-page list. */
 const listResponses = (schema: ZodSchema, description: string) => ({
   200: {
@@ -554,6 +559,7 @@ const listResponses = (schema: ZodSchema, description: string) => ({
   },
   400: ERROR_400,
   404: ERROR_404,
+  500: ERROR_500,
 });
 
 /** `{ data: {...} }` — single-entity detail. */
@@ -561,6 +567,7 @@ const detailResponses = (schema: ZodSchema, description: string) => ({
   200: { description, ...jsonContent(z.object({ data: schema })) },
   400: ERROR_400,
   404: ERROR_404,
+  500: ERROR_500,
 });
 
 /** `{ data: [...] }` — unpaginated array (no meta). */
@@ -568,6 +575,7 @@ const arrayResponses = (schema: ZodSchema, description: string) => ({
   200: { description, ...jsonContent(z.object({ data: z.array(schema) })) },
   400: ERROR_400,
   404: ERROR_404,
+  500: ERROR_500,
 });
 
 // =====================================================================

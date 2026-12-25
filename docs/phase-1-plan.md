@@ -1,6 +1,6 @@
 # Phase 1 plan: correct Interlude data
 
-Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done, and the findings of their independent review are fixed. The last fix waits for its final check; no other task starts before it.
+Status: **approved 2026-12-22.** Tasks 1.7 and 1.6 are done and merged. Tasks 1.1, 1.2 and 1.5 are done. The independent review approved them on 2026-12-24, and its minor findings are fixed. The [check on a preview](./deployment.md#check-on-a-preview) is open. No other task may start until the maintainer says so.
 
 Every wrong value found in the [audit](./data-normalizations.md#errors) gets fixed, and the tools that make a data change reviewable come first. The reasons behind the choices are in [`decisions.md`](./decisions.md), the backlog with all other phases in [`roadmap.md`](./roadmap.md).
 
@@ -22,6 +22,7 @@ If a task shows that something outside this scope is wrong, it gets a row in the
 | 3 | [1.1](#11-json-error-for-unexpected-failures) JSON error | – |
 | 3 | [1.2](#12-no-long-caching-of-missing-files) Caching of missing files | – |
 | 3 | [1.5](#15-landing-and-overview-counts-taken-from-the-data) Counts from the data | – |
+| | **Stop for an independent review of 1.1, 1.2 and 1.5** | |
 | 4 | [1.12](#112-special-abilities-on-the-right-weapon) Special abilities, with its own focused review | 1.6 |
 | 4 | [1.14](#114-no-placeholder-text-on-npc-skills) Placeholder text | 1.6 |
 | 4 | [1.4](#14-apella-exchange-real-price-clan-reputation-by-name) Apella exchange | 1.6 |
@@ -88,7 +89,7 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 - `package.json` names `pnpm@10.34.10` and Node.js `24.x`, and CI reads both there. Vercel takes only the major versions from it, for the build and for the API function; pnpm then switches to the exact release by itself ([details](./deployment.md#which-pnpm-a-deployment-uses)).
 - `node_modules` was installed again with the pinned pnpm. `pnpm-lock.yaml` did not change.
 - `pnpm lint` has no warnings and now fails on new ones.
-- Open until the branch is pushed: the first CI run on Node.js 24, and the versions in the first Vercel build log. The first preview also has to show the runtime of the function, that it finds the dataset, some API responses with their cache headers, and the existing redirects.
+- Checked after the merge on 2026-12-23: CI runs on Node.js 24, and production has no differences from `tests/contract/production.json` and still redirects the old addresses. Open: the versions in a Vercel build log and the runtime of the function.
 
 ### 1.6 Reproducible data pipeline
 
@@ -113,12 +114,12 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Not included.** Other chronicles, a general extraction framework, moving or deleting client files.
 
-**Result.** Done on 2026-12-22. The last fix of the review waits for its final check.
+**Result.** Done on 2026-12-22.
 - Two builds in a fresh clone, each from an empty folder, gave the 16 committed files byte for byte.
 - A changed, missing or extra source file and a failing parser left the dataset as it was. `pnpm verify:data` named every edited dataset file, client file, override and parser. The icons share one checksum: it tells that an icon changed, not which one.
 - The response diff between `main` and this branch is empty, with 93,349 answers on each side.
 - Parsers no longer run on their own; `pnpm build:data` runs all of them. `skillname-e.dat` is now required: without it, skill texts disappeared with only a warning.
-- Open until the branch is pushed: the first run of the two new CI checks.
+- Both new CI checks ran for the first time in pull request 8 and passed.
 
 **Review.** The independent review of 2026-12-22 found three blockers and four smaller points. All are fixed. What was wrong in the code has tests that fail without the fix.
 - **Two builds at the same time** could publish an incomplete dataset, and `--update-manifest` accepted it. Now a second build stops at once, and an incomplete dataset is always refused.
@@ -139,6 +140,12 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Done when.** The test passes and no other response changes.
 
+**Result.** Done on 2026-12-24.
+- The client gets `{ "error": "Internal server error", "status": 500 }` with CORS headers and `no-store`. The cause is only in the function log.
+- OpenAPI lists the 500 for every endpoint, with the same schema as 400 and 404. That is the only difference in the response diff, because no recorded request fails. With a dataset that was broken on purpose, only the failing answers changed.
+- One [gap](./limitations.md#error-handling) stays: Hono 4 does not pass on a thrown value that is no `Error`. The API code throws none.
+- About 11,000 requests with odd ids and parameters caused no failure. It takes a bug or a broken deployment, so a preview cannot show this answer.
+
 ### 1.2 No long caching of missing files
 
 **Problem.** Cache headers are set by path, before it is known whether the file exists. A missing explorer data file is answered with a 404 that browsers may keep for a year, a missing icon for a day.
@@ -151,6 +158,13 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 
 **Done when.** The tests pass and a preview deployment shows the same headers.
 
+**Result.** Done on 2026-12-24, except for the check on a preview.
+- All cache headers moved to the `hit` phase. Vercel's page names the phase but not its rules, so the [deployment record](./deployment.md#cache-headers-of-static-files) says how they were found out.
+- Before the change, production sent the long headers with the 404 of every kind of file: scripts, styles, search and data files, icons.
+- The old and the new table were replayed with the published source code of Vercel's router. All 21,539 files of the site keep their headers, and a missing file next to each of them gets none.
+- Open until the branch is pushed: the [check on a preview](./deployment.md#check-on-a-preview), including its redirects. The routing table does not mark those `noindex`; a test and this page had claimed that it marks every answer.
+- After the deployment, `pnpm contract:check` reports two expected differences until 1.11 records a new baseline: the `Cache-Control` of `icons.missing`, and the body of `openapi` because of 1.1.
+
 ### 1.5 Landing and overview counts taken from the data
 
 **Problem.** The landing's numbers are typed in by hand and count raw records. "40,878 Drops & Spoil" is the number of spawn rows. The explorer's overview also counts raw records, so it says 9,206 items while the item list has 8,771.
@@ -162,6 +176,19 @@ The task ends this state with one `pnpm install --frozen-lockfile` of the pinned
 **Tests.** The site build compares the numbers on both pages with the API's totals.
 
 **Done when.** No number is typed in by hand, and the design is unchanged.
+
+**Result.** Done on 2026-12-24.
+
+| Number | Landing before | Overview before | Both now |
+|---|---:|---:|---:|
+| Items | 9,206 | 9,206 | 8,771 |
+| NPCs | 6,472 | 6,472 | 4,354 |
+| Monsters | 3,150 | 3,150 | 2,519 |
+| Drops & Spoil | 40,878 | – | 29,531, only on the landing |
+
+- All other numbers were right and stay. Nothing else in the HTML of the two pages changed, and all style sheets are byte-identical.
+- The site build reads the numbers from the finished pages. A wrong, missing or unknown one stops it. [Which numbers are raw counts](./data-sources.md#every-source-row-is-accounted-for) is in the data record.
+- The landing now uses the workspace packages `@l2api/api` and `@l2api/core`, as the explorer does. No package from outside was added.
 
 ### 1.12 Special abilities on the right weapon
 

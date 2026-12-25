@@ -21,7 +21,7 @@
  * rules. Then the static tree is checked as the routing serves it
  * (scripts/check-site.mjs), and the assembled function is started from its
  * own directory, as on the platform, and must answer correctly, including
- * for every API URL the pages link to.
+ * for every API URL the pages link to and every count they show.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -100,29 +100,32 @@ function explorerRules(base) {
   };
 }
 
-/** Routes for config.json. Previews also get `X-Robots-Tag: noindex`. */
+/** Rules in vercel.json syntax, compiled to routes. */
+function compile(rules) {
+  const { routes, error } = getTransformedRoutes(rules);
+  if (error) throw new Error(`routing: ${error.message}`);
+  return routes;
+}
+
+/**
+ * Routes for config.json. On a preview, pages, files, API answers and 404s
+ * also get `X-Robots-Tag: noindex`. Redirects do not: they come first and end
+ * the routing.
+ */
 export function siteRoutes({ production }) {
   const explorer = explorerRules("/explorer");
-  const { routes, error } = getTransformedRoutes({
-    cleanUrls: true,
-    trailingSlash: false,
-    redirects: explorer.redirects,
-    headers: [
-      { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
-      { source: "/docs/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
-      ...explorer.headers,
-      { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
-      ...(production ? [] : [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }]),
-    ],
-    // One function serves /api and every /api/* path (apps/api/src/vercel.ts).
-    rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
-  });
-  if (error) throw new Error(`routing: ${error.message}`);
   return [
     // Before anything else, so an old URL needs only one redirect.
     ...LEGACY_HOST_ROUTES,
     ...VERCEL_APP_ROUTES,
-    ...routes,
+    ...compile({
+      cleanUrls: true,
+      trailingSlash: false,
+      redirects: explorer.redirects,
+      headers: production ? [] : [{ source: "/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] }],
+      // One function serves /api and every /api/* path (apps/api/src/vercel.ts).
+      rewrites: [{ source: "/api/:__l2path*", destination: "/api" }],
+    }),
     // After a filesystem miss: unknown API paths are the function's business
     // (JSON 404); any other path gets its app's 404 page with a 404 status,
     // served by its file name (Astro's Vercel adapter routes 404 pages the
@@ -130,6 +133,17 @@ export function siteRoutes({ production }) {
     { src: "^/api(/.*)?$", status: 404 },
     ...MOUNTS.map(({ base }) => ({ src: `^${base}(?:/.*)?$`, dest: `${base}/404.html`, status: 404 })),
     { src: "^/.*$", dest: "/404.html", status: 404 },
+    // After a file was found, never for a missing one: its 404 would stay in
+    // browsers for as long as the file itself (docs/deployment.md).
+    { handle: "hit" },
+    ...compile({
+      headers: [
+        { source: "/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+        { source: "/docs/_astro/(.*)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+        ...explorer.headers,
+        { source: "/icons/(.*)", headers: [{ key: "Cache-Control", value: ICON_CACHE_CONTROL }] },
+      ],
+    }),
   ];
 }
 
@@ -153,8 +167,11 @@ export function cleanUrlOverrides(htmlFiles) {
 /**
  * The function's own checks, run with its directory as the working directory.
  * L2_API_LINKS lists the API URLs the pages link to; each must answer 200.
+ * L2_SHOWN_COUNTS has the counts on the pages (shownCounts); each must equal
+ * the total of its public list or, without a list, the raw number of drop rows.
  */
 const SMOKE_TEST = `
+import fs from "node:fs";
 const { handle } = await import("./index.mjs");
 const get = async (url) => {
   const res = await handle(new Request("http://localhost" + url));
@@ -173,8 +190,16 @@ const failed = [];
 for (const [name, url, ok] of checks) if (!ok(await get(url))) failed.push(name);
 const links = JSON.parse(process.env.L2_API_LINKS ?? "[]");
 for (const url of links) if ((await get(url)).status !== 200) failed.push("linked " + url);
+const drops = JSON.parse(fs.readFileSync("data/generated/interlude/drops.json", "utf8"));
+const dropRows = drops.flatMap((npc) => npc.categories.flatMap((category) => category.drops)).length;
+const counts = JSON.parse(process.env.L2_SHOWN_COUNTS);
+for (const { file, label, shown, list } of counts) {
+  const total = list ? (await get("/api/interlude/" + list + "?limit=1")).body.meta.total : dropRows;
+  const expected = total.toLocaleString("en-US");
+  if (shown !== expected) failed.push(file + " shows " + shown + " " + label + " instead of " + expected);
+}
 if (failed.length) { console.error("function smoke test failed: " + failed.join(", ")); process.exit(1); }
-console.log("function smoke test: " + checks.length + " checks OK, " + links.length + " linked API URLs answer 200");
+console.log("function smoke test: " + checks.length + " checks OK, " + links.length + " linked API URLs answer 200, " + counts.length + " shown counts are right");
 `;
 
 function need(rel) {
@@ -234,7 +259,7 @@ function main() {
   execFileSync(process.execPath, ["--input-type=module", "-e", SMOKE_TEST], {
     cwd: fn,
     stdio: "inherit",
-    env: { ...process.env, L2_API_LINKS: JSON.stringify(site.apiLinks) },
+    env: { ...process.env, L2_API_LINKS: JSON.stringify(site.apiLinks), L2_SHOWN_COUNTS: JSON.stringify(site.counts) },
   });
 
   console.log(

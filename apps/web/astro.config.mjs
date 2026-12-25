@@ -1,5 +1,10 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { fileURLToPath } from "node:url";
+
+// The numbers on the landing come from the API app in-process
+// (src/lib/stats.ts), which reads the dataset from the repository root.
+process.env.L2API_ROOT ??= fileURLToPath(new URL("../..", import.meta.url));
 
 // A static HTML generator only: no integrations, no adapter, no client
 // JavaScript. The output is assembled with the API function by

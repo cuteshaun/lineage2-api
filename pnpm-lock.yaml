@@ -119,6 +119,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@l2api/api':
+        specifier: workspace:*
+        version: link:../api
+      '@l2api/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       astro:
         specifier: 6.3.1
         version: 6.3.1(@types/node@24.12.4)(jiti@2.6.1)(lightningcss@1.32.0)(rollup@4.60.3)(tsx@4.21.0)(yaml@2.8.3)

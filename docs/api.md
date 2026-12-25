@@ -176,6 +176,7 @@ The same `HennaSummary` shape appears as a cross-link from item detail (`ItemDet
 | 200 | Success |
 | 400 | Invalid query param (unknown sort, malformed integer, bad enum, etc.) |
 | 404 | Unknown chronicle, unknown id or unknown path. A known id without data, like an NPC without drops, answers 200 with an empty list. |
+| 500 | The server failed unexpectedly. The message is always `Internal server error`. |
 
 ## List endpoint query params
 
